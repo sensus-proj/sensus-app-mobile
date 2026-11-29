@@ -148,4 +148,43 @@ class ClaimsRepositoryTest {
         io.mockk.verify(exactly = 1) { index.rememberClaimId("buyer@example.invalid", "o1", "claim-multi") }
         io.mockk.verify(exactly = 1) { index.rememberClaimId("buyer@example.invalid", "o2", "claim-multi") }
     }
+
+    @Test
+    fun getClaimStatus_parsesServerStatus() = runTest {
+        val activeDto = ClaimDetailDto("claim-1", "o1", "Active", "2099-01-01T00:00:00Z")
+        coEvery { api.getClaim("claim-1") } returns Response.success(activeDto)
+        assertEquals(
+            com.example.sensus.domain.model.ClaimStatus.ACTIVE,
+            repository().getClaimStatus("claim-1").getOrNull()
+        )
+        coEvery { api.getClaim("claim-1") } returns Response.success(activeDto.copy(status = "Redeemed"))
+        assertEquals(
+            com.example.sensus.domain.model.ClaimStatus.REDEEMED,
+            repository().getClaimStatus("claim-1").getOrNull()
+        )
+    }
+
+    @Test
+    fun redeemClaim_mapsItemsAndImageUrl() = runTest {
+        state.value = state.value.copy(isMerchantRegistered = true)
+        val dto = com.example.sensus.data.remote.dto.RedeemClaimResultDto(
+            claimId = "claim-9",
+            offerId = "o1",
+            merchantId = "m1",
+            redeemedAtUtc = "2026-11-29T12:00:00Z",
+            totalUnits = 3,
+            items = listOf(
+                com.example.sensus.data.remote.dto.OfferClaimItemDto("o1", 2, "Pan artesanal", 15.0, "https://cdn.example/pan.jpg"),
+                com.example.sensus.data.remote.dto.OfferClaimItemDto("o2", 1, "Jugo verde", 12.0, "https://cdn.example/jugo.jpg")
+            )
+        )
+        coEvery { api.redeemClaim(any()) } returns Response.success(dto)
+        val result = repository().redeemClaim("code-9")
+        assertTrue(result is Result.Success)
+        val redemption = (result as Result.Success).data
+        assertEquals(3, redemption.totalUnits)
+        assertEquals(2, redemption.items.size)
+        assertEquals("https://cdn.example/pan.jpg", redemption.items[0].imageUrl)
+        assertEquals("Pan artesanal", redemption.items[0].offerTitle)
+    }
 }

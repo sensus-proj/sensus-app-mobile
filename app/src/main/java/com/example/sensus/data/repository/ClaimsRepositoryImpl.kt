@@ -108,6 +108,11 @@ class ClaimsRepositoryImpl(
         }
     }
 
+    override suspend fun getClaimStatus(claimId: String): Result<ClaimStatus> {
+        val session = sessions.sessionState.value
+        return request(false, { api.getClaim(claimId) }, session) { ClaimStatus.from(it.status) }
+    }
+
     override suspend fun getMyClaims(): Result<List<ClaimSummary>> {
         val session = sessions.sessionState.value
         val identity = ClaimsSessionIdentity.from(session)
@@ -165,22 +170,18 @@ class ClaimsRepositoryImpl(
         }
     }
 
-    private fun aggregateClaimOutcomes(outcomes: List<FetchClaimOutcome>): Result<List<ClaimSummary>> {
-        val authFailure = outcomes.filterIsInstance<FetchClaimOutcome.Failed>()
-            .firstOrNull { it.error is AppError.Unauthorized || it.error is AppError.Forbidden }
-        if (authFailure != null) return Result.Failure(authFailure.error)
-        val loaded = outcomes.filterIsInstance<FetchClaimOutcome.Loaded>().mapNotNull { it.summary }
-        val firstError = outcomes.filterIsInstance<FetchClaimOutcome.Failed>().firstOrNull()?.error
-        return if (firstError != null && loaded.isEmpty()) {
-            Result.Failure(firstError)
-        } else {
-            Result.Success(loaded)
-        }
-    }
-
     override suspend fun redeemClaim(code: String): Result<ClaimRedemption> = request(true, { api.redeemClaim(code) }) {
         require(it.claimId.isNotBlank() && it.offerId.isNotBlank() && it.merchantId.isNotBlank())
-        ClaimRedemption(it.claimId, it.offerId, it.merchantId, Instant.parse(it.redeemedAtUtc).toEpochMilli())
+        val mappedItems = it.items.toDomainItems()
+        val resolvedTotal = it.totalUnits.coerceAtLeast(mappedItems.sumOf { item -> item.quantity }.coerceAtLeast(1))
+        ClaimRedemption(
+            claimId = it.claimId,
+            offerId = it.offerId,
+            merchantId = it.merchantId,
+            redeemedAtEpochMs = Instant.parse(it.redeemedAtUtc).toEpochMilli(),
+            totalUnits = resolvedTotal,
+            items = mappedItems
+        )
     }
 
     private suspend fun <T, R> request(
@@ -246,7 +247,13 @@ private fun ClaimOfferResultDto.toOfferClaim(): OfferClaim {
 }
 
 private fun List<OfferClaimItemDto>.toDomainItems(): List<ClaimItemSummary> = map {
-    ClaimItemSummary(offerId = it.offerId, quantity = it.quantity.coerceAtLeast(1), offerTitle = it.offerTitle, unitPrice = it.unitPrice)
+    ClaimItemSummary(
+        offerId = it.offerId,
+        quantity = it.quantity.coerceAtLeast(1),
+        offerTitle = it.offerTitle,
+        unitPrice = it.unitPrice,
+        imageUrl = it.imageUrl
+    )
 }
 
 private fun ClaimDetailDto.toActiveOfferClaim(offerId: String, claimId: String): OfferClaim {
@@ -284,6 +291,19 @@ private fun ClaimDetailDto.toSummary(): ClaimSummary {
         totalUnits = totalUnits.coerceAtLeast(mappedItems.sumOf { it.quantity }.coerceAtLeast(1)),
         items = mappedItems
     )
+}
+
+private fun aggregateClaimOutcomes(outcomes: List<FetchClaimOutcome>): Result<List<ClaimSummary>> {
+    val authFailure = outcomes.filterIsInstance<FetchClaimOutcome.Failed>()
+        .firstOrNull { it.error is AppError.Unauthorized || it.error is AppError.Forbidden }
+    if (authFailure != null) return Result.Failure(authFailure.error)
+    val loaded = outcomes.filterIsInstance<FetchClaimOutcome.Loaded>().mapNotNull { it.summary }
+    val firstError = outcomes.filterIsInstance<FetchClaimOutcome.Failed>().firstOrNull()?.error
+    return if (firstError != null && loaded.isEmpty()) {
+        Result.Failure(firstError)
+    } else {
+        Result.Success(loaded)
+    }
 }
 
 private fun SessionState.isAuthenticated(): Boolean = isSessionActive && !isGuest && !activeToken.isNullOrBlank()

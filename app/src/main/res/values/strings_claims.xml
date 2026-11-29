@@ -24,6 +24,8 @@
     <string name="claims_code">Código del cliente</string>
     <string name="claims_redeem">Validar y canjear</string>
     <string name="claims_redeemed">Canje confirmado por el servidor: %1$s</string>
+    <string name="claims_buyer_redeemed_title">¡Producto canjeado!</string>
+    <string name="claims_buyer_redeemed_thanks">¡Gracias por tu compra en %1$s! Que disfrutes tu ahorro.</string>
     <string name="claims_session_required">Inicia sesión con una cuenta registrada para continuar.</string>
     <string name="claims_forbidden">Tu cuenta o comercio no tiene permiso para esta operación.</string>
     <string name="claims_not_found">No se encontró la oferta o el apartado.</string>

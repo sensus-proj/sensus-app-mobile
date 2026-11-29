@@ -89,7 +89,6 @@ private class BuyerMapUiStateHolder {
 @ComposeUiModel
 private data class BuyerMapHostInput(
     val mapState: BuyerMapViewState,
-    val cartItemCount: Int,
     val storeClusters: List<MapStoreCluster>,
     val effectiveIsGuest: Boolean,
     val effectiveRadiusKm: Float,
@@ -98,17 +97,11 @@ private data class BuyerMapHostInput(
 )
 
 @Composable
-fun BuyerMapScreen(
-    mapViewModel: BuyerMapViewModel = hiltViewModel(),
-    cartViewModel: CartViewModel = hiltViewModel(),
-    callbacks: BuyerMapCallbacks,
-    modifier: Modifier = Modifier
-) {
+fun BuyerMapScreen(mapViewModel: BuyerMapViewModel = hiltViewModel(), callbacks: BuyerMapCallbacks, modifier: Modifier = Modifier) {
     val savedViewModel: SavedInterestsViewModel = hiltViewModel()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapState by mapViewModel.viewState.collectAsState()
-    val cartState by cartViewModel.viewState.collectAsState()
     val savedState by savedViewModel.viewState.collectAsState()
     val uiHolder = remember { BuyerMapUiStateHolder() }
 
@@ -138,7 +131,6 @@ fun BuyerMapScreen(
     BuyerMapScreenScaffold(
         hostInput = BuyerMapHostInput(
             mapState = mapState,
-            cartItemCount = cartState.storeCart.totalItemsCount,
             storeClusters = storeClusters,
             effectiveIsGuest = effectiveIsGuest,
             effectiveRadiusKm = effectiveRadiusKm,
@@ -317,17 +309,6 @@ private fun BuyerMapBottomOverlaySection(
             controlsBottomPadding = controlsBottomPadding,
             onManualLocation = actions.onManualLocation
         )
-
-        if (hostInput.cartItemCount > 0) {
-            FloatingMapCartPill(
-                itemCount = hostInput.cartItemCount,
-                onClick = { callbacks.onOpenCart?.invoke() },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, bottom = controlsBottomPadding)
-            )
-        }
 
         BuyerSelectedBottomCard(
             selectedStore = uiHolder.selectedStore,
