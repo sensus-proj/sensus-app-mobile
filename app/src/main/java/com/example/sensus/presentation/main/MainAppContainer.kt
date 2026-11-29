@@ -167,7 +167,7 @@ private fun renderPrimaryOverlay(state: MainAppState, isGuest: Boolean, onNaviga
 private fun renderSecondaryOverlay(state: MainAppState, isGuest: Boolean): Boolean {
     when {
         state.selectedProductForDetail != null -> RenderProductDetailOverlay(state, isGuest)
-        renderStoreAndFriendOverlays(state) -> Unit
+        renderStoreAndFriendOverlays(state, isGuest) -> Unit
         RenderBuyerUtilityOverlay(state) -> Unit
         state.selectedOfferForEdit != null -> RenderMerchantEditOfferOverlay(state)
         state.showMerchantRegister -> RenderMerchantRegisterOverlay(state)
@@ -238,7 +238,8 @@ private fun RenderProductDetailOverlay(state: MainAppState, isGuest: Boolean) {
                 state.activeRouteOffer = offer
             },
             onViewActiveClaim = { offer -> openPublishedClaim(state, isGuest, offer, expectExisting = true) },
-            onRequireAuth = { state.showGuestPrompt = true }
+            onRequireAuth = { state.showGuestPrompt = true },
+            allowAddToCart = state.selectedStoreCatalog != null
         )
     )
 }
@@ -434,7 +435,7 @@ private fun MerchantTabContent(state: MainAppState) {
             onNavigateBack = { state.merchantTabIndex = 0 },
             onOfferCreated = { state.merchantTabIndex = 0 }
         )
-        MERCHANT_TAB_SALES -> MerchantSalesScreen()
+        MERCHANT_TAB_SALES -> MerchantSalesScreen(onNavigateBack = { state.merchantTabIndex = 0 })
         MERCHANT_TAB_PROFILE -> MerchantProfileScreen(
             onSwitchToBuyer = { state.isMerchantMode = false }
         )

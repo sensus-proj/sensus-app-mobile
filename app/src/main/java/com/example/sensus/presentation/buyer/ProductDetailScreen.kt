@@ -176,7 +176,8 @@ internal fun ProductDetailContent(offer: ProductOffer, state: ProductDetailViewS
                         actions.navigation.onApartarDirect(current, 1)
                     }
                 },
-                hasActiveClaim = state.details?.hasActiveClaim == true
+                hasActiveClaim = state.details?.hasActiveClaim == true,
+                allowAddToCart = actions.navigation.allowAddToCart
             )
         )
         if (state.showReportDialog) {

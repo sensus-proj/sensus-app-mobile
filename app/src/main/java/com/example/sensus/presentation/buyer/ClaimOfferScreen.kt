@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 private const val CLAIM_CONTENT_PADDING = 16
 private const val CONTENT_SPACING = 14
 private const val EXPIRY_TICK_MS = 1000L
+private const val STATUS_POLL_INTERVAL_MS = 2000L
 
 @Composable
 fun ClaimOfferScreen(
@@ -57,6 +58,15 @@ fun ClaimOfferScreen(
     }
     val currentState = state.takeIf { it.offerId == offer.id } ?: ClaimOfferViewState(items = effectiveItems)
     val displayedState = if (actions.expectExisting) currentState.copy(expectExisting = true) else currentState
+    val activeClaimId = displayedState.result?.claimId
+    LaunchedEffect(activeClaimId, displayedState.isRedeemed, viewModel) {
+        if (activeClaimId != null && !displayedState.isRedeemed) {
+            while (true) {
+                viewModel.processIntent(ClaimOfferViewIntent.RefreshStatus(activeClaimId))
+                delay(STATUS_POLL_INTERVAL_MS)
+            }
+        }
+    }
     ClaimOfferContent(
         offer = offer,
         state = displayedState,
@@ -81,8 +91,12 @@ fun ClaimOfferContent(offer: ProductOffer, state: ClaimOfferViewState, actions: 
         ClaimTopBar(onNavigateBack = actions.onNavigateBack)
         val claim = state.result
         if (claim != null) {
-            state.error?.let { ClaimErrorCard(it) }
-            ClaimConfirmationContent(offer, claim, actions.onNavigateToRoute, actions.clock)
+            if (state.isRedeemed) {
+                ClaimRedeemedCelebrationSection(offer = offer, claim = claim, onNavigateBack = actions.onNavigateBack)
+            } else {
+                state.error?.let { ClaimErrorCard(it) }
+                ClaimConfirmationContent(offer, claim, actions.onNavigateToRoute, actions.clock)
+            }
         } else {
             ClaimPendingContent(offer, state, onClaim)
         }

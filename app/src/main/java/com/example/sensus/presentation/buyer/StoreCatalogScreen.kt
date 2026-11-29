@@ -1,5 +1,6 @@
 package com.example.sensus.presentation.buyer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,9 +17,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,24 +40,49 @@ import com.example.sensus.domain.model.MapStoreCluster
 import com.example.sensus.domain.model.ProductOffer
 import com.example.sensus.presentation.common.ComposeUiModel
 import com.example.sensus.theme.SensusBackground
+import com.example.sensus.theme.SensusButtonShape
+import com.example.sensus.theme.SensusPurple
 import com.example.sensus.theme.SensusTextMuted
 import com.example.sensus.theme.SensusTextPrimary
+import com.example.sensus.theme.SensusTextSecondary
+import com.example.sensus.theme.sensusTextButtonColors
 
 private const val CATALOG_GRID_COLUMNS = 2
+private const val CATALOG_CART_CLEARANCE_DP = 84
+private const val CATALOG_DEFAULT_BOTTOM_DP = 24
 
 @ComposeUiModel
 data class StoreCatalogCallbacks(
     val onNavigateBack: () -> Unit = {},
     val onProductClick: (ProductOffer) -> Unit = {},
     val onRequireAuth: () -> Unit = {},
-    val onStoreHeaderClick: (MapStoreCluster) -> Unit = {}
+    val onStoreHeaderClick: (MapStoreCluster) -> Unit = {},
+    val onOpenCart: () -> Unit = {},
+    val isTopOverlay: Boolean = true
 )
 
 @Composable
-fun StoreCatalogScreen(cluster: MapStoreCluster, callbacks: StoreCatalogCallbacks, modifier: Modifier = Modifier) {
+fun StoreCatalogScreen(
+    cluster: MapStoreCluster,
+    callbacks: StoreCatalogCallbacks,
+    modifier: Modifier = Modifier,
+    cartViewModel: CartViewModel = hiltViewModel()
+) {
     val savedViewModel: SavedInterestsViewModel = hiltViewModel()
     val savedState by savedViewModel.viewState.collectAsStateWithLifecycle()
+    val cartState by cartViewModel.viewState.collectAsStateWithLifecycle()
     SavedInterestsEffectHandler(savedViewModel = savedViewModel, onRequireAuth = callbacks.onRequireAuth)
+
+    val cart = cartState.storeCart
+    val hasStoreBag = !cart.isEmpty
+    var showLeaveBagDialog by remember(cluster.storeKey) { mutableStateOf(false) }
+    val attemptNavigateBack: () -> Unit = {
+        if (hasStoreBag) showLeaveBagDialog = true else callbacks.onNavigateBack()
+    }
+
+    BackHandler(enabled = callbacks.isTopOverlay && hasStoreBag) {
+        showLeaveBagDialog = true
+    }
 
     val availableCategories = remember(cluster.allStoreOffers) {
         cluster.allStoreOffers.map { it.category.trim() }.filter { it.isNotBlank() }.distinct()
@@ -66,32 +96,127 @@ fun StoreCatalogScreen(cluster: MapStoreCluster, callbacks: StoreCatalogCallback
     Scaffold(
         modifier = modifier.fillMaxSize().navigationBarsPadding(),
         containerColor = SensusBackground,
-        topBar = { StoreCatalogTopBar(storeName = cluster.storeName, offersCount = visibleOffers.size, onNavigateBack = callbacks.onNavigateBack) }
+        topBar = { StoreCatalogTopBar(storeName = cluster.storeName, offersCount = visibleOffers.size, onNavigateBack = attemptNavigateBack) }
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            StoreCatalogHeaderCard(
+        StoreCatalogBodyContent(
+            bodyState = StoreCatalogBodyState(
                 cluster = cluster,
+                categories = availableCategories,
+                selectedCategory = selectedCategory,
+                visibleOffers = visibleOffers,
+                savedOfferIds = savedState.savedOfferIds,
+                cartItemCount = cart.totalItemsCount
+            ),
+            onSelectCategory = { selectedCategory = it },
+            onToggleSave = { savedViewModel.dispatchIntent(SavedInterestsViewIntent.ToggleOffer(it)) },
+            callbacks = callbacks,
+            modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (showLeaveBagDialog) {
+        LeaveStoreCartDialog(
+            storeName = cluster.storeName,
+            itemCount = cart.totalItemsCount,
+            onConfirmLeave = {
+                showLeaveBagDialog = false
+                cartViewModel.dispatchIntent(CartViewIntent.ClearCart)
+                callbacks.onNavigateBack()
+            },
+            onDismiss = { showLeaveBagDialog = false }
+        )
+    }
+}
+
+private data class StoreCatalogBodyState(
+    val cluster: MapStoreCluster,
+    val categories: List<String>,
+    val selectedCategory: String?,
+    val visibleOffers: List<ProductOffer>,
+    val savedOfferIds: Set<String>,
+    val cartItemCount: Int
+)
+
+@Composable
+private fun StoreCatalogBodyContent(
+    bodyState: StoreCatalogBodyState,
+    onSelectCategory: (String?) -> Unit,
+    onToggleSave: (ProductOffer) -> Unit,
+    callbacks: StoreCatalogCallbacks,
+    modifier: Modifier = Modifier
+) {
+    val hasStoreBag = bodyState.cartItemCount > 0
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            StoreCatalogHeaderCard(
+                cluster = bodyState.cluster,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                onHeaderClick = { callbacks.onStoreHeaderClick(cluster) }
+                onHeaderClick = { callbacks.onStoreHeaderClick(bodyState.cluster) }
             )
-            if (availableCategories.isNotEmpty()) {
-                StoreCatalogCategoryRow(categories = availableCategories, selectedCategory = selectedCategory, onSelectCategory = { selectedCategory = it })
+            if (bodyState.categories.isNotEmpty()) {
+                StoreCatalogCategoryRow(
+                    categories = bodyState.categories,
+                    selectedCategory = bodyState.selectedCategory,
+                    onSelectCategory = onSelectCategory
+                )
                 Spacer(modifier = Modifier.height(8.dp))
             }
             StoreCatalogGridBody(
-                offers = visibleOffers,
-                savedOfferIds = savedState.savedOfferIds,
+                offers = bodyState.visibleOffers,
+                savedOfferIds = bodyState.savedOfferIds,
+                bottomPaddingDp = if (hasStoreBag) CATALOG_CART_CLEARANCE_DP else CATALOG_DEFAULT_BOTTOM_DP,
                 onProductClick = callbacks.onProductClick,
-                onSaveClick = { savedViewModel.dispatchIntent(SavedInterestsViewIntent.ToggleOffer(it)) }
+                onSaveClick = onToggleSave
+            )
+        }
+        if (hasStoreBag) {
+            FloatingMapCartPill(
+                itemCount = bodyState.cartItemCount,
+                onClick = callbacks.onOpenCart,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp)
             )
         }
     }
 }
 
 @Composable
+private fun LeaveStoreCartDialog(storeName: String, itemCount: Int, onConfirmLeave: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("¿Vas a dejar pasar estas ofertas?", fontWeight = FontWeight.Bold, color = SensusTextPrimary) },
+        text = {
+            Text(
+                text = "Tienes $itemCount producto(s) en tu bolsa de $storeName. " +
+                    "La bolsa solo aplica dentro de esta tienda; si sales, se vaciará.\n\n" +
+                    "¿Deseas quitar tus productos y salir?",
+                fontSize = 13.sp,
+                color = SensusTextSecondary
+            )
+        },
+        confirmButton = {
+            Button(
+                shape = SensusButtonShape,
+                onClick = onConfirmLeave,
+                colors = ButtonDefaults.buttonColors(containerColor = SensusPurple)
+            ) {
+                Text("Quitar y salir")
+            }
+        },
+        dismissButton = {
+            TextButton(colors = sensusTextButtonColors(), onClick = onDismiss) {
+                Text("Seguir viendo", color = SensusTextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
 private fun StoreCatalogGridBody(
     offers: List<ProductOffer>,
     savedOfferIds: Set<String>,
+    bottomPaddingDp: Int,
     onProductClick: (ProductOffer) -> Unit,
     onSaveClick: (ProductOffer) -> Unit
 ) {
@@ -111,7 +236,7 @@ private fun StoreCatalogGridBody(
     } else {
         LazyVerticalGrid(
             columns = GridCells.Fixed(CATALOG_GRID_COLUMNS),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = bottomPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()

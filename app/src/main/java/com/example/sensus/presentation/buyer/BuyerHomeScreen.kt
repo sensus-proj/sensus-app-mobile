@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,7 +63,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sensus.R
 import com.example.sensus.domain.model.OfferDiscoveryFilters
 import com.example.sensus.domain.model.ProductOffer
-import com.example.sensus.domain.model.StoreCart
 import com.example.sensus.domain.model.StoreCategory
 import com.example.sensus.domain.usecase.nearbyRadiusKm
 import com.example.sensus.presentation.common.CommerceFeedFeedback
@@ -87,7 +85,6 @@ import com.example.sensus.theme.SensusVioletBg
 import com.example.sensus.theme.SensusVioletInk
 import com.example.sensus.theme.sensusOutlinedTextFieldColors
 import com.example.sensus.theme.sensusTextButtonColors
-import java.util.Locale
 
 private const val METERS_PER_KM = 1000
 
@@ -129,7 +126,6 @@ private data class HomeSearchProps(
 private data class HomeContentData(
     val searchState: HomeSearchProps,
     val filteredOffers: List<ProductOffer>,
-    val cart: StoreCart,
     val showRadiusSheet: Boolean,
     val savedOfferIds: Set<String> = emptySet(),
     val isLoading: Boolean = false,
@@ -174,17 +170,11 @@ private fun rememberFilteredHomeOffers(
 }
 
 @Composable
-fun BuyerHomeScreen(
-    homeViewModel: BuyerHomeViewModel = hiltViewModel(),
-    cartViewModel: CartViewModel = hiltViewModel(),
-    callbacks: BuyerHomeCallbacks,
-    modifier: Modifier = Modifier
-) {
+fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbacks: BuyerHomeCallbacks, modifier: Modifier = Modifier) {
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
     val merchantId = callbacks.merchantId
     val context = LocalContext.current
     val homeState by homeViewModel.viewState.collectAsStateWithLifecycle()
-    val cartState by cartViewModel.viewState.collectAsStateWithLifecycle()
     val favoritesState by favoritesViewModel.viewState.collectAsStateWithLifecycle()
     val effectiveIsGuest = callbacks.isGuest || homeState.isGuest
     val effectiveRadiusKm = nearbyRadiusKm(homeState.selectedRadiusKm, effectiveIsGuest)
@@ -210,7 +200,6 @@ fun BuyerHomeScreen(
             data = HomeContentData(
                 searchState = HomeSearchProps(searchQuery, effectiveIsGuest, effectiveRadiusKm, locationLabel, selectedCategory),
                 filteredOffers = filteredOffers,
-                cart = cartState.storeCart,
                 showRadiusSheet = showRadiusSheet,
                 savedOfferIds = favoritesState.favoriteOfferIds,
                 isLoading = homeState.isLoading,
@@ -243,14 +232,6 @@ private fun BuyerHomeHost(data: HomeContentData, callbacks: BuyerHomeCallbacks, 
     Box(modifier = modifier.fillMaxSize().background(SensusBackground)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             BuyerHomeLazyFeed(data = data, callbacks = callbacks, actions = actions)
-        }
-        if (data.cart.totalItemsCount > 0) {
-            FloatingHomeCartPill(
-                totalItems = data.cart.totalItemsCount,
-                totalDiscountPrice = data.cart.totalDiscountPrice,
-                onClick = { callbacks.onOpenCart?.invoke() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 105.dp)
-            )
         }
         if (data.showRadiusSheet) {
             RadiusSelectorBottomSheet(
@@ -507,22 +488,6 @@ private fun BuyerCategoryChipsRow(selectedCategory: StoreCategory, onCategoryTog
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-    }
-}
-
-@Composable
-private fun FloatingHomeCartPill(totalItems: Int, totalDiscountPrice: Double, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(20.dp), color = SensusPurple, shadowElevation = 2.dp, modifier = modifier.clickable(onClick = onClick)) {
-        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Bolsa ($totalItems) • $${String.format(Locale.US, "%.0f", totalDiscountPrice)} MXN",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
     }
 }
 

@@ -8,6 +8,7 @@
     <string name="merchant_sales_scan_subtitle">Validar entrega en caja para liberar pago</string>
     <string name="merchant_sales_manual_title">¿No se puede escanear? Escribe el folio</string>
     <string name="merchant_sales_redeemed_title">¡Canje validado!</string>
+    <string name="merchant_sales_single_item">Producto canjeado</string>
 
     <!-- 14 / 14b · Panel de vendedor -->
     <string name="merchant_dashboard_title">Mi tienda</string>
