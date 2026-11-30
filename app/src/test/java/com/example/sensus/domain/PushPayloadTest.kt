@@ -2,6 +2,7 @@ package com.example.sensus.domain
 
 import com.example.sensus.domain.model.PushPayload
 import com.example.sensus.domain.model.PushTarget
+import com.example.sensus.presentation.push.SensusMessagingService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -59,5 +60,22 @@ class PushPayloadTest {
             )
         )
         assertEquals(mapOf("type" to "claim_confirmed", "offerId" to offerId, "claimId" to "c-1"), clean)
+    }
+
+    @Test
+    fun resolvePushContentSupportsNotificationAndDataOnlyPayloads() {
+        assertNull(SensusMessagingService.resolvePushContent(null, null, emptyMap()))
+        assertEquals(
+            SensusMessagingService.ResolvedPushContent("Título FCM", "Cuerpo FCM"),
+            SensusMessagingService.resolvePushContent("Título FCM", "Cuerpo FCM", mapOf("title" to "Data", "body" to "Body"))
+        )
+        assertEquals(
+            SensusMessagingService.ResolvedPushContent("Solo datos", "Cuerpo datos"),
+            SensusMessagingService.resolvePushContent(null, null, mapOf("title" to "Solo datos", "body" to "Cuerpo datos"))
+        )
+        assertEquals(
+            SensusMessagingService.ResolvedPushContent("Solo título", null),
+            SensusMessagingService.resolvePushContent(null, null, mapOf("title" to "Solo título"))
+        )
     }
 }

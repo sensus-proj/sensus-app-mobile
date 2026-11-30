@@ -99,4 +99,28 @@ class MyClaimsViewModelTest {
             assertNull(vm.viewState.value.cancellingClaimId)
         }
     }
+
+    @Test
+    fun cancelFailureAndGuardsHandleDuplicateOrMissingUseCase() = runTest(dispatcher) {
+        val pending = kotlinx.coroutines.CompletableDeferred<Result<Unit>>()
+        coEvery { repository.getMyClaims() } returns Result.Success(listOf(active))
+        coEvery { repository.cancelClaim("c1") } coAnswers { pending.await() }
+        val vm = MyClaimsViewModel(GetMyClaimsUseCase(repository), CancelClaimUseCase(repository))
+        vm.processIntent(MyClaimsViewIntent.Load)
+        advanceUntilIdle()
+
+        vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        assertEquals("c1", vm.viewState.value.cancellingClaimId)
+
+        pending.complete(Result.Failure(AppError.Conflict("Ya cancelado")))
+        advanceUntilIdle()
+        assertNull(vm.viewState.value.cancellingClaimId)
+        assertTrue(vm.viewState.value.error is AppError.Conflict)
+        assertEquals(ClaimStatus.ACTIVE, vm.viewState.value.claims.first().status)
+
+        val noCancelVm = viewModel()
+        noCancelVm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        assertNull(noCancelVm.viewState.value.cancellingClaimId)
+    }
 }

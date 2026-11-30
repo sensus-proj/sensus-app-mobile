@@ -16,8 +16,17 @@ class SensusMessagingService : FirebaseMessagingService() {
 
     /** Se invoca tanto con la app abierta como con mensajes de solo datos en segundo plano/cerrada. */
     override fun onMessageReceived(message: RemoteMessage) {
-        val title = message.notification?.title ?: message.data["title"] ?: return
-        val body = message.notification?.body ?: message.data["body"]
-        PushNotificationPresenter.show(applicationContext, title, body, message.data)
+        val content = resolvePushContent(message.notification?.title, message.notification?.body, message.data) ?: return
+        PushNotificationPresenter.show(applicationContext, content.title, content.body, message.data)
+    }
+
+    internal data class ResolvedPushContent(val title: String, val body: String?)
+
+    internal companion object {
+        internal fun resolvePushContent(notificationTitle: String?, notificationBody: String?, data: Map<String, String>): ResolvedPushContent? {
+            val title = notificationTitle ?: data["title"] ?: return null
+            val body = notificationBody ?: data["body"]
+            return ResolvedPushContent(title, body)
+        }
     }
 }
