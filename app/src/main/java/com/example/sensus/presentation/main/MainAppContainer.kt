@@ -140,6 +140,7 @@ fun MainAppContainer(
                 actions = actions
             )
         }
+        MainAppDialogs(state = state, isGuest = isGuest, onLogout = actions.onLogout)
     }
 }
 
@@ -154,7 +155,13 @@ private fun renderPrimaryOverlay(state: MainAppState, isGuest: Boolean, onNaviga
             onNavigateBack = { state.showHelpCenter = false },
             onOpenTerms = onNavigateToTerms
         )
-        state.showMyClaims -> MyClaimsScreen(onNavigateBack = { state.showMyClaims = false })
+        state.showMyClaims -> MyClaimsScreen(
+            onNavigateBack = { state.showMyClaims = false },
+            onClaimCancelled = {
+                state.offersRefreshSignal += 1
+                state.merchantDashboardRefreshSignal += 1
+            }
+        )
         state.showNotifications -> RenderNotificationsOverlay(state)
         state.activeRouteOffer != null -> RenderRouteOverlay(state, isGuest)
         state.activeApartadoOffer != null -> RenderApartadoOfferOverlay(state)
@@ -211,6 +218,16 @@ private fun RenderApartadoOfferOverlay(state: MainAppState) {
         cartItems = state.activeApartadoItems,
         actions = ClaimsScreenActions(
             expectExisting = state.activeClaimExpected,
+            onClaimConfirmed = {
+                state.offersRefreshSignal += 1
+                state.merchantDashboardRefreshSignal += 1
+            },
+            onClaimCancelled = {
+                state.offersRefreshSignal += 1
+                state.merchantDashboardRefreshSignal += 1
+                state.activeApartadoOffer = null
+                state.activeApartadoItems = emptyList()
+            },
             onNavigateBack = {
                 state.activeApartadoOffer = null
                 state.activeApartadoItems = emptyList()
@@ -239,7 +256,8 @@ private fun RenderProductDetailOverlay(state: MainAppState, isGuest: Boolean) {
             },
             onViewActiveClaim = { offer -> openPublishedClaim(state, isGuest, offer, expectExisting = true) },
             onRequireAuth = { state.showGuestPrompt = true },
-            allowAddToCart = state.selectedStoreCatalog != null
+            allowAddToCart = state.selectedStoreCatalog != null,
+            refreshSignal = state.offersRefreshSignal
         )
     )
 }
@@ -327,7 +345,6 @@ private fun MainAppScaffoldContent(
                     RainbowFloatingMenuBar(state = state, animProgress = animProgress)
                 }
             }
-            MainAppDialogs(state = state, isGuest = isGuest, onLogout = actions.onLogout)
         }
     }
 }
@@ -370,6 +387,7 @@ private fun BuyerTabContent(state: MainAppState, isGuest: Boolean, onNavigateToT
                 onFavoritesClick = { runWhenAuthenticated(state, isGuest) { state.showFavorites = true } },
                 onMyClaimsClick = { runWhenAuthenticated(state, isGuest) { state.showMyClaims = true } },
                 onEditInterestsClick = { runWhenAuthenticated(state, isGuest) { state.showInterestsPicker = true } },
+                onNotificationPreferencesClick = { state.showNotifications = true },
                 onHelpSupportClick = { state.showHelpCenter = true },
                 onGuestActionRequired = { state.showGuestPrompt = true }
             )
@@ -389,7 +407,8 @@ private fun RenderBuyerDiscoveryTab(state: MainAppState, isGuest: Boolean, openC
                 onRouteClick = { state.activeRouteOffer = it },
                 onListToggle = { state.buyerTabIndex = 1 },
                 onOpenCart = openCartGuarded
-            )
+            ),
+            refreshSignal = state.offersRefreshSignal
         )
         1 -> BuyerHomeScreen(
             callbacks = BuyerHomeCallbacks(
@@ -402,7 +421,8 @@ private fun RenderBuyerDiscoveryTab(state: MainAppState, isGuest: Boolean, openC
                 onNotificationsClick = { state.showNotifications = true },
                 onOpenCart = openCartGuarded,
                 onOpenSearch = { state.showSearchOffers = true }
-            )
+            ),
+            refreshSignal = state.offersRefreshSignal
         )
         TAB_PROMOTIONS -> OfferFeedScreen(
             callbacks = OfferFeedCallbacks(
@@ -435,9 +455,16 @@ private fun MerchantTabContent(state: MainAppState) {
             onNavigateBack = { state.merchantTabIndex = 0 },
             onOfferCreated = { state.merchantTabIndex = 0 }
         )
-        MERCHANT_TAB_SALES -> MerchantSalesScreen(onNavigateBack = { state.merchantTabIndex = 0 })
+        MERCHANT_TAB_SALES -> MerchantSalesScreen(
+            onNavigateBack = { state.merchantTabIndex = 0 },
+            onClaimRedeemed = {
+                state.merchantDashboardRefreshSignal += 1
+                state.offersRefreshSignal += 1
+            }
+        )
         MERCHANT_TAB_PROFILE -> MerchantProfileScreen(
-            onSwitchToBuyer = { state.isMerchantMode = false }
+            onSwitchToBuyer = { state.isMerchantMode = false },
+            onNotificationPreferencesClick = { state.showNotifications = true }
         )
     }
 }

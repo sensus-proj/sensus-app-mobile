@@ -5,6 +5,7 @@ import com.example.sensus.domain.model.ClaimRedemption
 import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.repository.ClaimsRepository
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RedeemClaimUseCase
@@ -50,5 +51,15 @@ class ClaimsUseCasesTest {
         coEvery { repository.getClaimStatus("claim-42") } returns Result.Success(ClaimStatus.REDEEMED)
         assertEquals(Result.Success(ClaimStatus.REDEEMED), CheckClaimStatusUseCase(repository)("  claim-42  "))
         coVerify(exactly = 1) { repository.getClaimStatus("claim-42") }
+    }
+
+    @Test
+    fun cancelClaimValidatesBlankAndTrimsClaimId() = runTest {
+        assertTrue(CancelClaimUseCase(repository)("  ") is Result.Failure)
+        coVerify(exactly = 0) { repository.cancelClaim(any()) }
+
+        coEvery { repository.cancelClaim("claim-7") } returns Result.Success(Unit)
+        assertEquals(Result.Success(Unit), CancelClaimUseCase(repository)("  claim-7  "))
+        coVerify(exactly = 1) { repository.cancelClaim("claim-7") }
     }
 }

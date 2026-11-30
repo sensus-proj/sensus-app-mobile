@@ -43,7 +43,11 @@ data class ClaimDetailDto(
     val qrPayload: String? = null,
     val offerTitle: String? = null,
     val totalUnits: Int = 1,
-    val items: List<OfferClaimItemDto> = emptyList()
+    val items: List<OfferClaimItemDto> = emptyList(),
+    val storeName: String? = null,
+    val imageUrl: String? = null,
+    val unitPrice: Double? = null,
+    val code: String? = null
 )
 
 @Serializable

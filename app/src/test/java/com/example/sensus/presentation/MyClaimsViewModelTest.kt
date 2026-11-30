@@ -6,7 +6,9 @@ import com.example.sensus.common.Result
 import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.ClaimSummary
 import com.example.sensus.domain.repository.ClaimsRepository
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.GetMyClaimsUseCase
+import com.example.sensus.presentation.buyer.MyClaimsViewEffect
 import com.example.sensus.presentation.buyer.MyClaimsViewIntent
 import com.example.sensus.presentation.buyer.MyClaimsViewModel
 import io.mockk.coEvery
@@ -80,5 +82,45 @@ class MyClaimsViewModelTest {
         assertEquals("qr", active.toOfferClaim()?.qrPayload)
         assertNull(redeemed.toOfferClaim())
         assertEquals(ClaimStatus.UNKNOWN, ClaimStatus.from("Pending"))
+    }
+
+    @Test
+    fun cancelActiveClaimUpdatesStateToCancelledAndEmitsEffect() = runTest(dispatcher) {
+        coEvery { repository.getMyClaims() } returns Result.Success(listOf(active))
+        coEvery { repository.cancelClaim("c1") } returns Result.Success(Unit)
+        val vm = MyClaimsViewModel(GetMyClaimsUseCase(repository), CancelClaimUseCase(repository))
+        vm.viewEffect.test {
+            vm.processIntent(MyClaimsViewIntent.Load)
+            advanceUntilIdle()
+            vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+            advanceUntilIdle()
+            assertEquals(MyClaimsViewEffect.ClaimCancelled, awaitItem())
+            assertEquals(ClaimStatus.CANCELLED, vm.viewState.value.claims.first().status)
+            assertNull(vm.viewState.value.cancellingClaimId)
+        }
+    }
+
+    @Test
+    fun cancelFailureAndGuardsHandleDuplicateOrMissingUseCase() = runTest(dispatcher) {
+        val pending = kotlinx.coroutines.CompletableDeferred<Result<Unit>>()
+        coEvery { repository.getMyClaims() } returns Result.Success(listOf(active))
+        coEvery { repository.cancelClaim("c1") } coAnswers { pending.await() }
+        val vm = MyClaimsViewModel(GetMyClaimsUseCase(repository), CancelClaimUseCase(repository))
+        vm.processIntent(MyClaimsViewIntent.Load)
+        advanceUntilIdle()
+
+        vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        assertEquals("c1", vm.viewState.value.cancellingClaimId)
+
+        pending.complete(Result.Failure(AppError.Conflict("Ya cancelado")))
+        advanceUntilIdle()
+        assertNull(vm.viewState.value.cancellingClaimId)
+        assertTrue(vm.viewState.value.error is AppError.Conflict)
+        assertEquals(ClaimStatus.ACTIVE, vm.viewState.value.claims.first().status)
+
+        val noCancelVm = viewModel()
+        noCancelVm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+        assertNull(noCancelVm.viewState.value.cancellingClaimId)
     }
 }

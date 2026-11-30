@@ -96,6 +96,16 @@ class ClaimsApiTest {
     }
 
     @Test
+    fun cancelClaim204ReturnsSuccess() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+        val result = repository.cancelClaim("claim-99")
+        assertTrue(result is Result.Success)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/offers/claims/claim-99/cancel", request.path)
+    }
+
+    @Test
     fun malformedDateNeverProducesConfirmedClaim() = runTest {
         server.enqueue(
             MockResponse().setHeader("Content-Type", "application/json").setBody(

@@ -4,17 +4,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,37 +54,56 @@ fun ClaimOfferScreen(
     SecureScreenEffect()
     val effectiveItems = if (cartItems.isNotEmpty()) cartItems else listOf(CartItem(offer, 1))
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    val confirmedCallback by rememberUpdatedState(actions.onClaimConfirmed)
-    LaunchedEffect(offer.id, effectiveItems, actions.expectExisting, viewModel) {
-        viewModel.processIntent(ClaimOfferViewIntent.Initialize(offer.id, actions.expectExisting, effectiveItems))
-    }
-    LaunchedEffect(offer.id, viewModel, "confirmation") {
-        viewModel.viewEffect.collect { effect ->
-            if (effect is ClaimOfferViewEffect.Confirmed && effect.offerId == offer.id) confirmedCallback()
-        }
-    }
+    ClaimOfferScreenEffects(offerId = offer.id, effectiveItems = effectiveItems, actions = actions, viewModel = viewModel)
     val currentState = state.takeIf { it.offerId == offer.id } ?: ClaimOfferViewState(items = effectiveItems)
     val displayedState = if (actions.expectExisting) currentState.copy(expectExisting = true) else currentState
-    val activeClaimId = displayedState.result?.claimId
-    LaunchedEffect(activeClaimId, displayedState.isRedeemed, viewModel) {
-        if (activeClaimId != null && !displayedState.isRedeemed) {
+    ClaimOfferStatusPollEffect(activeClaimId = displayedState.result?.claimId, isTerminal = displayedState.isTerminal, viewModel = viewModel)
+    ClaimOfferContent(
+        offer = offer,
+        state = displayedState,
+        actions = actions,
+        onIntent = viewModel::processIntent,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun ClaimOfferScreenEffects(offerId: String, effectiveItems: List<CartItem>, actions: ClaimsScreenActions, viewModel: ClaimOfferViewModel) {
+    val confirmedCallback by rememberUpdatedState(actions.onClaimConfirmed)
+    val cancelledCallback by rememberUpdatedState(actions.onClaimCancelled)
+    LaunchedEffect(offerId, effectiveItems, actions.expectExisting, viewModel) {
+        viewModel.processIntent(ClaimOfferViewIntent.Initialize(offerId, actions.expectExisting, effectiveItems))
+    }
+    LaunchedEffect(offerId, viewModel, "confirmation") {
+        viewModel.viewEffect.collect { effect ->
+            when (effect) {
+                is ClaimOfferViewEffect.Confirmed -> if (effect.offerId == offerId) confirmedCallback()
+                is ClaimOfferViewEffect.Cancelled -> if (effect.offerId == offerId) cancelledCallback()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClaimOfferStatusPollEffect(activeClaimId: String?, isTerminal: Boolean, viewModel: ClaimOfferViewModel) {
+    LaunchedEffect(activeClaimId, isTerminal, viewModel) {
+        if (activeClaimId != null && !isTerminal) {
             while (true) {
                 viewModel.processIntent(ClaimOfferViewIntent.RefreshStatus(activeClaimId))
                 delay(STATUS_POLL_INTERVAL_MS)
             }
         }
     }
-    ClaimOfferContent(
-        offer = offer,
-        state = displayedState,
-        actions = actions,
-        onClaim = { viewModel.processIntent(ClaimOfferViewIntent.Submit(offer.id, effectiveItems)) },
-        modifier = modifier
-    )
 }
 
 @Composable
-fun ClaimOfferContent(offer: ProductOffer, state: ClaimOfferViewState, actions: ClaimsScreenActions, onClaim: () -> Unit, modifier: Modifier = Modifier) {
+fun ClaimOfferContent(
+    offer: ProductOffer,
+    state: ClaimOfferViewState,
+    actions: ClaimsScreenActions,
+    onIntent: (ClaimOfferViewIntent) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier
             .fillMaxSize()
@@ -91,15 +117,68 @@ fun ClaimOfferContent(offer: ProductOffer, state: ClaimOfferViewState, actions: 
         ClaimTopBar(onNavigateBack = actions.onNavigateBack)
         val claim = state.result
         if (claim != null) {
-            if (state.isRedeemed) {
-                ClaimRedeemedCelebrationSection(offer = offer, claim = claim, onNavigateBack = actions.onNavigateBack)
-            } else {
-                state.error?.let { ClaimErrorCard(it) }
-                ClaimConfirmationContent(offer, claim, actions.onNavigateToRoute, actions.clock)
+            when {
+                state.isRedeemed -> ClaimRedeemedCelebrationSection(offer = offer, claim = claim, onNavigateBack = actions.onNavigateBack)
+                state.isCancelled -> {
+                    Text(stringResource(R.string.claims_cancelled_notice), fontSize = 14.sp, color = SensusTextSecondary)
+                    ClaimRedeemedBackButtonSection(actions.onNavigateBack)
+                }
+                else -> {
+                    state.error?.let { ClaimErrorCard(it) }
+                    ClaimConfirmationContent(offer, claim, actions.onNavigateToRoute, actions.clock)
+                    ClaimCancelSection(
+                        cancelling = state.cancelling,
+                        expired = actions.clock.millis() >= claim.expiresAtEpochMs,
+                        onConfirmCancel = { onIntent(ClaimOfferViewIntent.Cancel(claim.claimId)) }
+                    )
+                }
             }
         } else {
-            ClaimPendingContent(offer, state, onClaim)
+            val summaryItems = state.items.ifEmpty { listOf(CartItem(offer, 1)) }
+            ClaimPendingContent(offer, state) {
+                onIntent(ClaimOfferViewIntent.Submit(offer.id, summaryItems))
+            }
         }
+    }
+}
+
+@Composable
+private fun ClaimCancelSection(cancelling: Boolean, expired: Boolean, onConfirmCancel: () -> Unit) {
+    if (expired) return
+    var confirmVisible by remember { mutableStateOf(false) }
+    OutlinedButton(
+        onClick = { confirmVisible = true },
+        enabled = !cancelling,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(if (cancelling) R.string.claims_cancelling else R.string.claims_cancel_action))
+    }
+    if (confirmVisible) {
+        AlertDialog(
+            onDismissRequest = { confirmVisible = false },
+            title = { Text(stringResource(R.string.claims_cancel_dialog_title)) },
+            text = { Text(stringResource(R.string.claims_cancel_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmVisible = false
+                    onConfirmCancel()
+                }) {
+                    Text(stringResource(R.string.claims_cancel_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmVisible = false }) {
+                    Text(stringResource(R.string.claims_cancel_keep))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ClaimRedeemedBackButtonSection(onNavigateBack: () -> Unit) {
+    OutlinedButton(onClick = onNavigateBack, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.claims_back))
     }
 }
 

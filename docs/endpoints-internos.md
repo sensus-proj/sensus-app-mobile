@@ -77,6 +77,10 @@ Los endpoints de negocio de FT-04..FT-08 y FT-10..FT-26 quedan declarados aqui a
 | `POST /api/v1/merchants/reviews/{reviewId}/like` | `ToggleStoreReviewLikeUseCase` -> `StoreReviewRepository` -> `StoreReviewsApiService` | Bearer (no invitado) | 120/hora por usuario | Implementado cliente + backend (`FT-26`, `Spec 056`, 2026-11-19) |
 | `POST /api/v1/merchants/reviews/{reviewId}/replies` | `ReplyStoreReviewUseCase` -> `StoreReviewRepository` -> `StoreReviewsApiService` | Bearer (no invitado) | 30/hora por usuario | Implementado cliente + backend (`FT-26`, `Spec 056`, 2026-11-19) |
 | `POST /api/v1/offers/{id}/like` | `ToggleOfferLikeUseCase` -> `OffersRepository` -> `OfferDetailsApiService` | Bearer (no invitado) | 120/hora por usuario | Implementado cliente + backend (`FT-40`, `Spec 057`, 2026-11-19) |
+| `GET /api/v1/offers/claims/my` | `GetMyClaimsUseCase` -> `ClaimsRepository` -> `ClaimsApiService` | Bearer (no invitado) | `read-heavy` backend | Implementado cliente + backend (`FT-13`, `Spec 033`) |
+| `POST /api/v1/offers/claims/{claimId}/cancel` | `CancelClaimUseCase` -> `ClaimsRepository` -> `ClaimsApiService` | Bearer (propietario) | `sensitive-write` backend | Implementado cliente + backend (`FT-13`, `Spec 033`) |
+| `GET /api/v1/users/saved-offers` | `SavedOffersRepository` -> `SavedOffersApiService` | Bearer (no invitado) | `read-heavy` backend | Implementado cliente + backend (`FT-17`) |
+| `POST /api/v1/users/saved-offers/{offerId}` | `SavedOffersRepository` -> `SavedOffersApiService` | Bearer (no invitado) | `FavoritesPolicy` backend | Implementado cliente + backend (`FT-17`, alertas stock bajo) |
 | `GET /api/v1/community/friends-activity` | `FriendsActivityViewModel` -> `FriendsActivityRepository` -> `FriendsApiService` | Bearer (no invitado) | 30/min por usuario | Implementado cliente + backend (`FT-41`, `Spec 058`, 2026-11-19) |
 
 ## Contratos por feature

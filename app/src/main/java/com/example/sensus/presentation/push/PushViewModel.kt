@@ -98,6 +98,7 @@ class PushViewModel @Inject constructor(
         when (target) {
             is PushTarget.Offer -> openOffer(target.offerId) { PushViewEffect.OpenOffer(it) }
             is PushTarget.Claim -> whenRegistered { openOffer(target.offerId) { PushViewEffect.OpenClaim(it) } }
+            PushTarget.MyClaims -> whenRegistered { emitEffect(PushViewEffect.OpenMyClaims) }
             PushTarget.MerchantClaims -> whenRegistered { emitEffect(PushViewEffect.OpenMerchantClaims) }
             PushTarget.Friends -> whenRegistered { emitEffect(PushViewEffect.OpenFriends) }
             PushTarget.Home -> Unit

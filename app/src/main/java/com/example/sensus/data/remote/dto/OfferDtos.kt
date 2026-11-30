@@ -45,7 +45,8 @@ data class OfferDto(
     val viewCount: Int? = null,
     val viewsCount: Int? = null,
     val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false
+    val isLikedByMe: Boolean = false,
+    val reservedUnits: Int = 0
 )
 
 /** Respuesta paginada de `GET /api/v1/offers/nearby` y `GET /api/v1/merchants/my-offers` (Specs 007 y 037). */

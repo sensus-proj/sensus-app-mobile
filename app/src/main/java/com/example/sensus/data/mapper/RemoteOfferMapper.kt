@@ -95,7 +95,8 @@ object RemoteOfferMapper {
             expiresAtMillis = expiresMillis,
             viewCount = (viewCount ?: viewsCount)?.takeIf { it >= 0 },
             likesCount = likesCount,
-            isLikedByMe = isLikedByMe
+            isLikedByMe = isLikedByMe,
+            reservedUnits = reservedUnits
         )
         return applyOfferCoordinates(offer)
     }

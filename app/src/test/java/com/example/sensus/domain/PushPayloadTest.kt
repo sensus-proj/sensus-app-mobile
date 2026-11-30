@@ -14,8 +14,13 @@ class PushPayloadTest {
         val cases = mapOf(
             "nearby_offer" to PushTarget.Offer(offerId),
             "friend_offer_shared" to PushTarget.Offer(offerId),
+            "low_stock_alert" to PushTarget.Offer(offerId),
             "claim_confirmed" to PushTarget.Claim(offerId),
+            "claim_cancelled" to PushTarget.MyClaims,
+            "claim_expired" to PushTarget.MyClaims,
             "merchant_offer_claimed" to PushTarget.MerchantClaims,
+            "merchant_claim_cancelled" to PushTarget.MerchantClaims,
+            "merchant_claim_expired" to PushTarget.MerchantClaims,
             "friend_request" to PushTarget.Friends,
             "friend_accepted" to PushTarget.Friends,
             "sanction_applied" to PushTarget.Home,
@@ -54,5 +59,22 @@ class PushPayloadTest {
             )
         )
         assertEquals(mapOf("type" to "claim_confirmed", "offerId" to offerId, "claimId" to "c-1"), clean)
+    }
+
+    @Test
+    fun resolvePushContentSupportsNotificationAndDataOnlyPayloads() {
+        assertNull(PushPayload.resolveContent(null, null, emptyMap()))
+        assertEquals(
+            PushPayload.PushDisplayContent("Título FCM", "Cuerpo FCM"),
+            PushPayload.resolveContent("Título FCM", "Cuerpo FCM", mapOf("title" to "Data", "body" to "Body"))
+        )
+        assertEquals(
+            PushPayload.PushDisplayContent("Solo datos", "Cuerpo datos"),
+            PushPayload.resolveContent(null, null, mapOf("title" to "Solo datos", "body" to "Cuerpo datos"))
+        )
+        assertEquals(
+            PushPayload.PushDisplayContent("Solo título", null),
+            PushPayload.resolveContent(null, null, mapOf("title" to "Solo título"))
+        )
     }
 }
