@@ -9,6 +9,7 @@ package com.example.sensus.domain.model
 sealed interface PushTarget {
     data class Offer(val offerId: String) : PushTarget
     data class Claim(val offerId: String) : PushTarget
+    data object MyClaims : PushTarget
     data object MerchantClaims : PushTarget
     data object Friends : PushTarget
     data object Home : PushTarget
@@ -23,8 +24,13 @@ object PushPayload {
 
     const val TYPE_NEARBY_OFFER = "nearby_offer"
     const val TYPE_FRIEND_OFFER_SHARED = "friend_offer_shared"
+    const val TYPE_LOW_STOCK_ALERT = "low_stock_alert"
     const val TYPE_CLAIM_CONFIRMED = "claim_confirmed"
+    const val TYPE_CLAIM_CANCELLED = "claim_cancelled"
+    const val TYPE_CLAIM_EXPIRED = "claim_expired"
     const val TYPE_MERCHANT_OFFER_CLAIMED = "merchant_offer_claimed"
+    const val TYPE_MERCHANT_CLAIM_CANCELLED = "merchant_claim_cancelled"
+    const val TYPE_MERCHANT_CLAIM_EXPIRED = "merchant_claim_expired"
     const val TYPE_FRIEND_REQUEST = "friend_request"
     const val TYPE_FRIEND_ACCEPTED = "friend_accepted"
 
@@ -42,7 +48,9 @@ object PushPayload {
         }
     }
 
-    private val OFFER_TYPES = setOf(TYPE_NEARBY_OFFER, TYPE_FRIEND_OFFER_SHARED)
+    private val OFFER_TYPES = setOf(TYPE_NEARBY_OFFER, TYPE_FRIEND_OFFER_SHARED, TYPE_LOW_STOCK_ALERT)
+    private val BUYER_CLAIM_HISTORY_TYPES = setOf(TYPE_CLAIM_CANCELLED, TYPE_CLAIM_EXPIRED)
+    private val MERCHANT_CLAIM_TYPES = setOf(TYPE_MERCHANT_OFFER_CLAIMED, TYPE_MERCHANT_CLAIM_CANCELLED, TYPE_MERCHANT_CLAIM_EXPIRED)
     private val FRIEND_TYPES = setOf(TYPE_FRIEND_REQUEST, TYPE_FRIEND_ACCEPTED)
 
     /** Devuelve `null` si el mapa no trae un `type` valido (no es una notificacion de Sensus). */
@@ -55,7 +63,8 @@ object PushPayload {
     private fun targetFor(type: String, offerId: String?): PushTarget = when (type) {
         in OFFER_TYPES -> offerTarget(offerId) { PushTarget.Offer(it) }
         TYPE_CLAIM_CONFIRMED -> offerTarget(offerId) { PushTarget.Claim(it) }
-        TYPE_MERCHANT_OFFER_CLAIMED -> PushTarget.MerchantClaims
+        in BUYER_CLAIM_HISTORY_TYPES -> PushTarget.MyClaims
+        in MERCHANT_CLAIM_TYPES -> PushTarget.MerchantClaims
         in FRIEND_TYPES -> PushTarget.Friends
         else -> PushTarget.Home
     }

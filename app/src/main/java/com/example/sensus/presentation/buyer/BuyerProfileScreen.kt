@@ -104,6 +104,7 @@ data class BuyerProfileCallbacks(
     val onFavoritesClick: () -> Unit = {},
     val onMyClaimsClick: () -> Unit = {},
     val onEditInterestsClick: () -> Unit = {},
+    val onNotificationPreferencesClick: () -> Unit = {},
     val onGuestActionRequired: () -> Unit = {}
 )
 
@@ -215,6 +216,7 @@ private fun BuyerProfileListContent(
                     onFavoritesClick = { if (isGuest) callbacks.onGuestActionRequired() else callbacks.onFavoritesClick() },
                     onHistoryClick = { if (isGuest) callbacks.onGuestActionRequired() else callbacks.onHistoryClick() },
                     onMyClaimsClick = { if (isGuest) callbacks.onGuestActionRequired() else callbacks.onMyClaimsClick() },
+                    onNotificationPreferencesClick = callbacks.onNotificationPreferencesClick,
                     onHelpClick = callbacks.onHelpSupportClick,
                     onTermsClick = callbacks.onTermsClick
                 )
@@ -413,6 +415,7 @@ private data class BuyerSettingsActions(
     val onFavoritesClick: () -> Unit,
     val onHistoryClick: () -> Unit,
     val onMyClaimsClick: () -> Unit,
+    val onNotificationPreferencesClick: () -> Unit,
     val onHelpClick: () -> Unit,
     val onTermsClick: () -> Unit
 )
@@ -429,16 +432,33 @@ private fun BuyerSettingsOptionsCard(isGuest: Boolean, actions: BuyerSettingsAct
                 isLocked = isGuest,
                 onClick = actions.onFavoritesClick
             )
-            ProfileMenuOption(icon = Icons.Default.History, title = "Mis apartados y pedidos", isLocked = isGuest, onClick = actions.onHistoryClick)
+            ProfileMenuOption(
+                icon = Icons.Default.History,
+                title = "Mis apartados y pedidos",
+                isLocked = isGuest,
+                onClick = actions.onHistoryClick
+            )
             ProfileMenuOption(
                 icon = Icons.Default.ConfirmationNumber,
                 title = stringResource(R.string.my_claims_title),
                 isLocked = isGuest,
                 onClick = actions.onMyClaimsClick
             )
-            ProfileMenuOption(icon = Icons.Default.NotificationsNone, title = "Preferencias de notificaciones", onClick = {})
-            ProfileMenuOption(icon = Icons.AutoMirrored.Filled.HelpOutline, title = "Centro de ayuda y soporte", onClick = actions.onHelpClick)
-            ProfileMenuOption(icon = Icons.Default.Description, title = "Términos y condiciones legales", onClick = actions.onTermsClick)
+            ProfileMenuOption(
+                icon = Icons.Default.NotificationsNone,
+                title = "Preferencias de notificaciones",
+                onClick = actions.onNotificationPreferencesClick
+            )
+            ProfileMenuOption(
+                icon = Icons.AutoMirrored.Filled.HelpOutline,
+                title = "Centro de ayuda y soporte",
+                onClick = actions.onHelpClick
+            )
+            ProfileMenuOption(
+                icon = Icons.Default.Description,
+                title = "Términos y condiciones legales",
+                onClick = actions.onTermsClick
+            )
         }
     }
 }

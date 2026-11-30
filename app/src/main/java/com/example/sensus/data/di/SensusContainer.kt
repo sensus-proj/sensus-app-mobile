@@ -182,7 +182,8 @@ class SensusContainer(
     val savedOffersRepository: SavedOffersRepository by lazy {
         SavedOffersRepositoryImpl(
             userPreferenceDao = userPreferenceDao,
-            sessionRepository = sessionRepository
+            sessionRepository = sessionRepository,
+            savedOffersApi = { networkClient.savedOffersApi }
         )
     }
 

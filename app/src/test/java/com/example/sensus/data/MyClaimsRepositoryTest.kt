@@ -116,11 +116,29 @@ class MyClaimsRepositoryTest {
         val repo = ClaimsRepositoryImpl(api, sessions, index, UnconfinedTestDispatcher(testScheduler))
         val claims = (repo.getMyClaims() as Result.Success).data
 
-        assertEquals(3, server.requestCount)
+        assertEquals(4, server.requestCount)
         assertEquals(setOf("c1", "c2", "c3"), claims.map { it.claimId }.toSet())
         assertEquals(ClaimStatus.ACTIVE, claims.first { it.claimId == "c1" }.status)
         assertEquals(ClaimStatus.REDEEMED, claims.first { it.claimId == "c2" }.status)
         assertEquals(ClaimStatus.EXPIRED, claims.first { it.claimId == "c3" }.status)
+    }
+
+    @Test
+    fun remoteMyClaimsList200ReturnsEnrichedStoreImageAndCodeWithoutIndex() = runTest {
+        val index = fakeEncryptedIndex()
+        server.enqueue(
+            jsonResponse(
+                """[{"claimId":"r1","offerId":"o1","status":"Active","expiresAtUtc":"2099-01-01T00:00:00Z",
+                "qrPayload":"qr-remote","code":"v1.remote","storeName":"Café Central","offerTitle":"Latte",
+                "imageUrl":"https://cdn.example/latte.jpg","unitPrice":35.0,"totalUnits":2}]"""
+            )
+        )
+        val repo = ClaimsRepositoryImpl(api, sessions, index, UnconfinedTestDispatcher(testScheduler))
+        val claims = (repo.getMyClaims() as Result.Success).data
+        assertEquals(1, claims.size)
+        assertEquals("Café Central", claims[0].storeName)
+        assertEquals("https://cdn.example/latte.jpg", claims[0].imageUrl)
+        assertEquals("v1.remote", claims[0].code)
     }
 
     @Test

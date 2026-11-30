@@ -47,4 +47,17 @@
     <string name="my_claims_status_expired">Vencida</string>
     <string name="my_claims_status_cancelled">Cancelada</string>
     <string name="my_claims_status_unknown">Estado no disponible</string>
+    <string name="claims_cancel_action">Cancelar apartado</string>
+    <string name="claims_cancelling">Cancelando…</string>
+    <string name="claims_cancel_dialog_title">¿Cancelar este apartado?</string>
+    <string name="claims_cancel_dialog_body">Las unidades regresarán de inmediato al inventario disponible de la tienda.</string>
+    <string name="claims_cancel_confirm">Sí, cancelar</string>
+    <string name="claims_cancel_keep">Seguir con el apartado</string>
+    <string name="claims_cancelled_notice">Este apartado fue cancelado y su stock regresó a la tienda.</string>
+    <string name="my_claims_refresh">Actualizar</string>
+    <string name="my_claims_empty_hint">Cuando apartes productos, podrás consultar aquí tu historial, estado y código QR vigente.</string>
+    <string name="my_claims_show_qr">Ver código QR</string>
+    <string name="my_claims_hide_qr">Ocultar QR</string>
+    <string name="my_claims_single_unit">1 unidad</string>
+    <string name="my_claims_multi_units">%1$d unidades</string>
 </resources>

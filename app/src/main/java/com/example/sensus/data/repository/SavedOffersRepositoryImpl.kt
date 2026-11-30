@@ -2,6 +2,7 @@ package com.example.sensus.data.repository
 
 import com.example.sensus.data.local.db.dao.UserPreferenceDao
 import com.example.sensus.data.local.db.entity.UserPreferenceEntity
+import com.example.sensus.data.remote.api.SavedOffersApiService
 import com.example.sensus.domain.model.OfferLifecycleStatus
 import com.example.sensus.domain.model.ProductOffer
 import com.example.sensus.domain.repository.SavedOffersRepository
@@ -64,7 +65,8 @@ class SavedOffersRepositoryImpl(
     private val userPreferenceDao: UserPreferenceDao? = null,
     private val sessionRepository: SessionRepository? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
+    private val savedOffersApi: () -> SavedOffersApiService? = { null }
 ) : SavedOffersRepository {
 
     private val lock = Any()
@@ -96,7 +98,15 @@ class SavedOffersRepositoryImpl(
         }
         synchronized(lock) { _savedOffers.value = updated }
         persistJson("$KEY_OFFERS_PREFIX${currentScopeKey()}") { savedJson.encodeToString(updated.map { it.toRecord() }) }
+        syncRemoteToggle(offer.id)
         return !alreadySaved
+    }
+
+    private suspend fun syncRemoteToggle(offerId: String) {
+        val session = sessionRepository?.sessionState?.value
+        if (session == null || !session.isSessionActive || session.isGuest) return
+        val api = savedOffersApi() ?: return
+        runCatching { withContext(ioDispatcher) { api.toggleSavedOffer(offerId) } }
     }
 
     override suspend fun removeSavedOffer(offerId: String) {

@@ -30,6 +30,7 @@ sealed interface PushViewEffect : ViewEffect {
     data object RequestLocationPermission : PushViewEffect
     data class OpenOffer(val offer: ProductOffer) : PushViewEffect
     data class OpenClaim(val offer: ProductOffer) : PushViewEffect
+    data object OpenMyClaims : PushViewEffect
     data object OpenMerchantClaims : PushViewEffect
     data object OpenFriends : PushViewEffect
     data object OfferUnavailable : PushViewEffect

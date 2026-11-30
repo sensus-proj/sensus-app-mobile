@@ -170,7 +170,7 @@ private fun rememberFilteredHomeOffers(
 }
 
 @Composable
-fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbacks: BuyerHomeCallbacks, modifier: Modifier = Modifier) {
+fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbacks: BuyerHomeCallbacks, modifier: Modifier = Modifier, refreshSignal: Int = 0) {
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
     val merchantId = callbacks.merchantId
     val context = LocalContext.current
@@ -178,6 +178,10 @@ fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbac
     val favoritesState by favoritesViewModel.viewState.collectAsStateWithLifecycle()
     val effectiveIsGuest = callbacks.isGuest || homeState.isGuest
     val effectiveRadiusKm = nearbyRadiusKm(homeState.selectedRadiusKm, effectiveIsGuest)
+
+    LaunchedEffect(refreshSignal) {
+        if (refreshSignal > 0) homeViewModel.dispatchIntent(BuyerHomeViewIntent.RefreshOffers)
+    }
 
     var locationLabel by remember { mutableStateOf("Ubicación actual") }
     var searchQuery by remember { mutableStateOf("") }

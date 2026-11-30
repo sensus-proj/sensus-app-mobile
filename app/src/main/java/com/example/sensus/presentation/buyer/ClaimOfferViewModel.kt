@@ -8,6 +8,7 @@ import com.example.sensus.domain.model.ClaimsSessionIdentity
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.repository.CartRepository
 import com.example.sensus.domain.repository.SessionRepository
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RestoreClaimUseCase
@@ -27,14 +28,23 @@ class ClaimOfferViewModel @Inject constructor(
     sessions: SessionRepository,
     private val cartRepository: CartRepository,
     private val restore: RestoreClaimUseCase,
-    private val checkClaimStatus: CheckClaimStatusUseCase? = null
+    private val checkClaimStatus: CheckClaimStatusUseCase? = null,
+    private val cancelClaim: CancelClaimUseCase? = null
 ) : MviViewModel<ClaimOfferViewState, ClaimOfferViewIntent, ClaimOfferViewEffect>(ClaimOfferViewState()) {
     constructor(
         action: CreateClaimUseCase,
         sessions: SessionRepository,
         cartRepository: CartRepository,
         restore: RestoreClaimUseCase
-    ) : this(action, sessions, cartRepository, restore, null)
+    ) : this(action, sessions, cartRepository, restore, null, null)
+
+    constructor(
+        action: CreateClaimUseCase,
+        sessions: SessionRepository,
+        cartRepository: CartRepository,
+        restore: RestoreClaimUseCase,
+        checkClaimStatus: CheckClaimStatusUseCase?
+    ) : this(action, sessions, cartRepository, restore, checkClaimStatus, null)
 
     private var requestJob: Job? = null
     private var statusJob: Job? = null
@@ -60,6 +70,7 @@ class ClaimOfferViewModel @Inject constructor(
             is ClaimOfferViewIntent.Initialize -> initialize(intent.offerId, intent.expectExisting, intent.items)
             is ClaimOfferViewIntent.Submit -> submit(intent.value, intent.items)
             is ClaimOfferViewIntent.RefreshStatus -> refreshClaimStatus(intent.claimId)
+            is ClaimOfferViewIntent.Cancel -> cancelActiveClaim(intent.claimId)
         }
     }
 
@@ -148,7 +159,7 @@ class ClaimOfferViewModel @Inject constructor(
         val currentState = viewState.value
         val activeOfferId = currentState.offerId ?: return
         val sameClaim = currentState.result?.claimId == claimId
-        if (!sameClaim || currentState.isRedeemed || statusJob?.isActive == true) return
+        if (!sameClaim || currentState.isTerminal || statusJob?.isActive == true) return
         statusJob = viewModelScope.launch {
             val res = statusChecker(claimId)
             ensureActive()
@@ -161,6 +172,27 @@ class ClaimOfferViewModel @Inject constructor(
         if (viewState.value.result?.claimId == claimId && status != ClaimStatus.ACTIVE) {
             confirmedStatuses[offerId] = status
             updateState { copy(claimStatus = status) }
+        }
+    }
+
+    private fun cancelActiveClaim(claimId: String) {
+        val cancelAction = cancelClaim ?: return
+        val offerId = viewState.value.offerId ?: return
+        if (viewState.value.cancelling || viewState.value.isTerminal) return
+        updateState { copy(cancelling = true, error = null) }
+        requestJob = viewModelScope.launch {
+            val res = cancelAction(claimId)
+            ensureActive()
+            when (res) {
+                is Result.Success -> {
+                    confirmedClaims.remove(offerId)
+                    confirmedStatuses.remove(offerId)
+                    expectedClaims.remove(offerId)
+                    updateState { copy(cancelling = false, claimStatus = ClaimStatus.CANCELLED) }
+                    emitEffect(ClaimOfferViewEffect.Cancelled(offerId))
+                }
+                is Result.Failure -> updateState { copy(cancelling = false, error = res.error) }
+            }
         }
     }
 }

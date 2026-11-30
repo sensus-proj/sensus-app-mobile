@@ -13,6 +13,7 @@ interface ClaimsRepository {
     suspend fun createCartClaim(items: List<CartItem>): Result<OfferClaim> = items.firstOrNull()?.let { createClaim(it.offer.id) }
         ?: Result.Failure(com.example.sensus.common.AppError.Validation("Agrega al menos un producto."))
     suspend fun redeemClaim(code: String): Result<ClaimRedemption>
+    suspend fun cancelClaim(claimId: String): Result<Unit> = Result.Success(Unit)
     suspend fun getMyClaims(): Result<List<ClaimSummary>>
     suspend fun getClaimStatus(claimId: String): Result<ClaimStatus> = Result.Success(ClaimStatus.ACTIVE)
 }

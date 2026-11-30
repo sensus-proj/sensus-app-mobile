@@ -11,6 +11,7 @@ import com.example.sensus.domain.repository.CartRepository
 import com.example.sensus.domain.repository.ClaimsRepository
 import com.example.sensus.domain.repository.SessionRepository
 import com.example.sensus.domain.repository.SessionState
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RedeemClaimUseCase
@@ -301,5 +302,31 @@ class ClaimsViewModelsTest {
         dispatcher.scheduler.runCurrent()
         assertEquals(2, vm.viewState.value.result?.items?.size)
         assertEquals("https://cdn.example/pan.jpg", vm.viewState.value.result?.items?.first()?.imageUrl)
+    }
+
+    @Test
+    fun cancelActiveClaimEmitsCancelledAndClearsConfirmation() = runTest(dispatcher) {
+        coEvery { repository.createClaim("offer") } returns Result.Success(claim)
+        coEvery { repository.cancelClaim("claim") } returns Result.Success(Unit)
+        val vm = ClaimOfferViewModel(
+            CreateClaimUseCase(repository),
+            sessions,
+            cart,
+            RestoreClaimUseCase(repository),
+            CheckClaimStatusUseCase(repository),
+            CancelClaimUseCase(repository)
+        )
+        dispatcher.scheduler.runCurrent()
+        vm.viewEffect.test {
+            vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+            vm.processIntent(ClaimOfferViewIntent.Submit("offer"))
+            dispatcher.scheduler.runCurrent()
+            assertEquals(ClaimOfferViewEffect.Confirmed("offer"), awaitItem())
+
+            vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+            dispatcher.scheduler.runCurrent()
+            assertEquals(ClaimOfferViewEffect.Cancelled("offer"), awaitItem())
+            assertTrue(vm.viewState.value.isCancelled)
+        }
     }
 }

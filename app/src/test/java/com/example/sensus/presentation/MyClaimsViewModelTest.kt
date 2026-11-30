@@ -6,7 +6,9 @@ import com.example.sensus.common.Result
 import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.ClaimSummary
 import com.example.sensus.domain.repository.ClaimsRepository
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.GetMyClaimsUseCase
+import com.example.sensus.presentation.buyer.MyClaimsViewEffect
 import com.example.sensus.presentation.buyer.MyClaimsViewIntent
 import com.example.sensus.presentation.buyer.MyClaimsViewModel
 import io.mockk.coEvery
@@ -80,5 +82,21 @@ class MyClaimsViewModelTest {
         assertEquals("qr", active.toOfferClaim()?.qrPayload)
         assertNull(redeemed.toOfferClaim())
         assertEquals(ClaimStatus.UNKNOWN, ClaimStatus.from("Pending"))
+    }
+
+    @Test
+    fun cancelActiveClaimUpdatesStateToCancelledAndEmitsEffect() = runTest(dispatcher) {
+        coEvery { repository.getMyClaims() } returns Result.Success(listOf(active))
+        coEvery { repository.cancelClaim("c1") } returns Result.Success(Unit)
+        val vm = MyClaimsViewModel(GetMyClaimsUseCase(repository), CancelClaimUseCase(repository))
+        vm.viewEffect.test {
+            vm.processIntent(MyClaimsViewIntent.Load)
+            advanceUntilIdle()
+            vm.processIntent(MyClaimsViewIntent.Cancel("c1"))
+            advanceUntilIdle()
+            assertEquals(MyClaimsViewEffect.ClaimCancelled, awaitItem())
+            assertEquals(ClaimStatus.CANCELLED, vm.viewState.value.claims.first().status)
+            assertNull(vm.viewState.value.cancellingClaimId)
+        }
     }
 }
