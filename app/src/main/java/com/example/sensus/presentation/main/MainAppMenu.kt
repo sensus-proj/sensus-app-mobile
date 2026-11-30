@@ -150,6 +150,7 @@ internal class MainAppState {
     var selectedOfferForEdit by mutableStateOf<ProductOffer?>(null)
     var merchantDashboardRefreshSignal by mutableIntStateOf(0)
     var offersRefreshSignal by mutableIntStateOf(0)
+    var claimsCacheVersion by mutableIntStateOf(0)
     var activeApartadoOffer by mutableStateOf<ProductOffer?>(null)
     var activeApartadoItems by mutableStateOf<List<com.example.sensus.domain.model.CartItem>>(emptyList())
     var activeClaimExpected by mutableStateOf(false)

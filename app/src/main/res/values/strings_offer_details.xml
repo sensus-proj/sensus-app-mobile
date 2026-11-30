@@ -4,6 +4,7 @@
     <string name="detail_unavailable">Esta oferta no está disponible para apartar.</string>
     <string name="detail_active_claim">Ya tienes un apartado activo de esta oferta.</string>
     <string name="detail_claim_one">Apartar 1 unidad</string>
+    <string name="detail_claim_units">Apartar %1$d unidades</string>
     <string name="detail_feature_unavailable">Esta función aún no está disponible.</string>
     <string name="detail_share_title">Compartir oferta</string>
     <string name="detail_share_text">%1$s en %2$s</string>

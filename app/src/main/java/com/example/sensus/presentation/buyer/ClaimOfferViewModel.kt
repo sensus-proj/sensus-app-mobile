@@ -71,15 +71,31 @@ class ClaimOfferViewModel @Inject constructor(
             is ClaimOfferViewIntent.Submit -> submit(intent.value, intent.items)
             is ClaimOfferViewIntent.RefreshStatus -> refreshClaimStatus(intent.claimId)
             is ClaimOfferViewIntent.Cancel -> cancelActiveClaim(intent.claimId)
+            is ClaimOfferViewIntent.ClearStaleClaim -> clearStaleClaim(intent.clearConfirmedCache)
+        }
+    }
+
+    private fun clearStaleClaim(clearConfirmedCache: Boolean) {
+        if (clearConfirmedCache) {
+            confirmedClaims.clear()
+            confirmedStatuses.clear()
+            expectedClaims.clear()
+        }
+        val current = viewState.value
+        val terminalUnconfirmed = current.isTerminal && confirmedClaims[current.offerId] == null
+        if (clearConfirmedCache || current.isCancelled || terminalUnconfirmed) {
+            requestJob?.cancel()
+            statusJob?.cancel()
+            updateState { ClaimOfferViewState() }
         }
     }
 
     private fun initialize(offerId: String, expectExisting: Boolean, items: List<CartItem>) {
         if (expectExisting) expectedClaims.add(offerId)
-        val sameOffer = viewState.value.offerId == offerId
-        if (sameOffer) {
+        val current = viewState.value
+        if (current.offerId == offerId && !shouldResetSameOffer(current, offerId, expectExisting, items)) {
             updateSameOfferState(offerId, expectExisting, items)
-            if (expectExisting && confirmedClaims[offerId] == null && requestJob?.isActive != true) restoreExisting(offerId)
+            restoreIfUnconfirmed(offerId, expectExisting)
             return
         }
         requestJob?.cancel()
@@ -93,7 +109,22 @@ class ClaimOfferViewModel @Inject constructor(
                 claimStatus = confirmedStatuses[offerId] ?: ClaimStatus.ACTIVE
             )
         }
-        if (offerId in expectedClaims && confirmedClaims[offerId] == null) restoreExisting(offerId)
+        restoreIfUnconfirmed(offerId, offerId in expectedClaims)
+    }
+
+    private fun shouldResetSameOffer(current: ClaimOfferViewState, offerId: String, expectExisting: Boolean, items: List<CartItem>): Boolean = when {
+        confirmedClaims[offerId] != null -> false
+        current.isCancelled -> true
+        expectExisting -> false
+        current.isTerminal -> true
+        else -> items.isNotEmpty() && items != current.items
+    }
+
+    private fun restoreIfUnconfirmed(offerId: String, shouldRestore: Boolean) {
+        val alreadyRunning = requestJob?.isActive == true
+        if (shouldRestore && confirmedClaims[offerId] == null && !alreadyRunning) {
+            restoreExisting(offerId)
+        }
     }
 
     private fun updateSameOfferState(offerId: String, expectExisting: Boolean, items: List<CartItem>) {

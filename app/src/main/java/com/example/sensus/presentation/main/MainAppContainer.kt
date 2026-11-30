@@ -160,6 +160,7 @@ private fun renderPrimaryOverlay(state: MainAppState, isGuest: Boolean, onNaviga
             onClaimCancelled = {
                 state.offersRefreshSignal += 1
                 state.merchantDashboardRefreshSignal += 1
+                state.claimsCacheVersion += 1
             }
         )
         state.showNotifications -> RenderNotificationsOverlay(state)
@@ -218,6 +219,7 @@ private fun RenderApartadoOfferOverlay(state: MainAppState) {
         cartItems = state.activeApartadoItems,
         actions = ClaimsScreenActions(
             expectExisting = state.activeClaimExpected,
+            claimCacheVersion = state.claimsCacheVersion,
             onClaimConfirmed = {
                 state.offersRefreshSignal += 1
                 state.merchantDashboardRefreshSignal += 1
@@ -256,7 +258,7 @@ private fun RenderProductDetailOverlay(state: MainAppState, isGuest: Boolean) {
             },
             onViewActiveClaim = { offer -> openPublishedClaim(state, isGuest, offer, expectExisting = true) },
             onRequireAuth = { state.showGuestPrompt = true },
-            allowAddToCart = state.selectedStoreCatalog != null,
+            allowAddToCart = state.selectedStoreCatalog != null || state.buyerTabIndex == 1 || state.buyerTabIndex == TAB_PROMOTIONS,
             refreshSignal = state.offersRefreshSignal
         )
     )
@@ -271,6 +273,7 @@ private fun RenderMerchantEditOfferOverlay(state: MainAppState) {
         onOfferChanged = {
             state.selectedOfferForEdit = null
             state.merchantDashboardRefreshSignal += 1
+            state.offersRefreshSignal += 1
         }
     )
 }
@@ -429,8 +432,10 @@ private fun RenderBuyerDiscoveryTab(state: MainAppState, isGuest: Boolean, openC
                 isGuest = isGuest,
                 onProductClick = { state.selectedProductForDetail = it },
                 onOpenInterests = { runWhenAuthenticated(state, isGuest) { state.showInterestsPicker = true } },
-                onRequireAuth = { state.showGuestPrompt = true }
-            )
+                onRequireAuth = { state.showGuestPrompt = true },
+                onOpenCart = openCartGuarded
+            ),
+            refreshSignal = state.offersRefreshSignal
         )
     }
 }
@@ -453,7 +458,11 @@ private fun MerchantTabContent(state: MainAppState) {
         )
         1 -> MerchantNewOfferScreen(
             onNavigateBack = { state.merchantTabIndex = 0 },
-            onOfferCreated = { state.merchantTabIndex = 0 }
+            onOfferCreated = {
+                state.merchantTabIndex = 0
+                state.merchantDashboardRefreshSignal += 1
+                state.offersRefreshSignal += 1
+            }
         )
         MERCHANT_TAB_SALES -> MerchantSalesScreen(
             onNavigateBack = { state.merchantTabIndex = 0 },

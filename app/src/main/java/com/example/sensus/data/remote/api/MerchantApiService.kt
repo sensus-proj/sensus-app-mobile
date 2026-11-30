@@ -4,6 +4,7 @@ import com.example.sensus.data.remote.dto.ActivateMerchantRequest
 import com.example.sensus.data.remote.dto.ComercioDto
 import com.example.sensus.data.remote.dto.RegisterComercioResponseDto
 import com.example.sensus.data.remote.dto.UpdateMerchantProfileRequest
+import kotlinx.serialization.json.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -29,15 +30,19 @@ interface MerchantApiService {
     suspend fun getNearbyMerchants(
         @Query("lat") lat: Double,
         @Query("lng") lng: Double,
-        @Query("radioMetros") radioMetros: Int? = null
-    ): Response<List<ComercioDto>>
+        @Query("radioMetros") radioMetros: Int? = null,
+        @Query("page") page: Int? = null,
+        @Query("pageSize") pageSize: Int? = null
+    ): Response<JsonElement>
 
     @GET("api/v1/comercios/nearby")
     suspend fun getNearbyComerciosFallback(
         @Query("lat") lat: Double,
         @Query("lng") lng: Double,
-        @Query("radioMetros") radioMetros: Int? = null
-    ): Response<List<ComercioDto>>
+        @Query("radioMetros") radioMetros: Int? = null,
+        @Query("page") page: Int? = null,
+        @Query("pageSize") pageSize: Int? = null
+    ): Response<JsonElement>
 
     @PUT("api/v1/merchants/profile")
     suspend fun updateMerchantProfile(@Body request: UpdateMerchantProfileRequest): Response<ComercioDto>

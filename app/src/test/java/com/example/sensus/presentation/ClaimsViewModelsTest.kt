@@ -375,4 +375,34 @@ class ClaimsViewModelsTest {
         assertFalse(vm.viewState.value.cancelling)
         assertTrue(vm.viewState.value.error is AppError.Conflict)
     }
+
+    @Test
+    fun reinitializeAfterCancelStartsFreshForNewMultiUnitClaim() = runTest(dispatcher) {
+        val offerItem = com.example.sensus.domain.model.ProductOffer("offer", "Pan", "Tienda", "Panadería", 40.0, 20.0, 50, 10, 100, merchantId = "m1")
+        coEvery { repository.createClaim("offer") } returns Result.Success(claim)
+        coEvery { repository.cancelClaim("claim") } returns Result.Success(Unit)
+        val vm = ClaimOfferViewModel(
+            CreateClaimUseCase(repository),
+            sessions,
+            cart,
+            RestoreClaimUseCase(repository),
+            CheckClaimStatusUseCase(repository),
+            CancelClaimUseCase(repository)
+        )
+        vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+        vm.processIntent(ClaimOfferViewIntent.Submit("offer"))
+        dispatcher.scheduler.runCurrent()
+        vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+        dispatcher.scheduler.runCurrent()
+        assertTrue(vm.viewState.value.isCancelled)
+
+        val newItems = listOf(com.example.sensus.domain.model.CartItem(offerItem, 2))
+        vm.processIntent(ClaimOfferViewIntent.Initialize("offer", expectExisting = false, items = newItems))
+        assertFalse(vm.viewState.value.isCancelled)
+        assertNull(vm.viewState.value.result)
+        assertEquals(2, vm.viewState.value.totalUnits)
+
+        vm.processIntent(ClaimOfferViewIntent.ClearStaleClaim(clearConfirmedCache = true))
+        assertNull(vm.viewState.value.offerId)
+    }
 }

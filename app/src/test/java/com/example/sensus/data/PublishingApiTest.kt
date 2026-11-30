@@ -134,6 +134,18 @@ class PublishingApiTest {
         val updated = repo.updateOfferStock(nearbyOffer, 5)
         assertTrue(updated is Result.Success)
         assertEquals(5, (updated as Result.Success).data.unitsLeft)
+        server.takeRequest()
+
+        val multiP1 = "{\"items\":[{\"id\":\"o_p1\",\"merchantId\":\"m_1\",\"merchantName\":\"Tienda 1\",\"category\":\"Grocery\"," +
+            "\"title\":\"A\",\"originalPrice\":20.0,\"discountedPrice\":10.0,\"stock\":3}],\"totalCount\":101,\"page\":1,\"pageSize\":100}"
+        val multiP2 = "{\"items\":[{\"id\":\"o_p2\",\"merchantId\":\"m_2\",\"merchantName\":\"Tienda 2\",\"category\":\"Bakery\"," +
+            "\"title\":\"B\",\"originalPrice\":20.0,\"discountedPrice\":10.0,\"stock\":2}],\"totalCount\":101,\"page\":2,\"pageSize\":100}"
+        server.enqueue(MockResponse().setResponseCode(200).setBody(multiP1))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(multiP2))
+        val multiResult = repo.fetchNearbyOffers(20.0536, -99.3436, 2.0) as Result.Success
+        assertEquals(listOf("o_p1", "o_p2"), multiResult.data.map { it.id })
+        assertEquals("100", server.takeRequest().requestUrl?.queryParameter("pageSize"))
+        assertEquals("2", server.takeRequest().requestUrl?.queryParameter("page"))
     }
 
     @Test
@@ -451,6 +463,14 @@ class PublishingApiTest {
         val ok = repo.getNearbyMerchants(20.053, -99.343, 2000)
         assertTrue(ok is Result.Success)
         assertEquals("Tiendita Real", (ok as Result.Success).data.single().nombreComercial)
+
+        val pagedBody = "{\"items\":[{\"id\":\"m_10\",\"usuarioId\":\"u_10\",\"nombreComercial\":\"Panadería Sol\"," +
+            "\"direccion\":\"Calle 2\",\"codigoPostal\":\"42800\",\"latitud\":20.054,\"longitud\":-99.344,\"activo\":true}]," +
+            "\"totalCount\":1,\"pageNumber\":1,\"pageSize\":100}"
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pagedBody))
+        val paged = repo.getNearbyMerchants(20.053, -99.343, 2000)
+        assertTrue(paged is Result.Success)
+        assertEquals("Panadería Sol", (paged as Result.Success).data.single().nombreComercial)
 
         server.enqueue(MockResponse().setResponseCode(404))
         server.enqueue(MockResponse().setResponseCode(404))

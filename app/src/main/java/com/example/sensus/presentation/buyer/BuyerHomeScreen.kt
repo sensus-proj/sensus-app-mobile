@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -134,7 +135,8 @@ private data class HomeContentData(
     val pageLoadFailed: Boolean = false,
     val usingCachedOffers: Boolean = false,
     val filters: OfferDiscoveryFilters = OfferDiscoveryFilters(),
-    val isLocationDisabled: Boolean = false
+    val isLocationDisabled: Boolean = false,
+    val cartItemCount: Int = 0
 )
 
 @ComposeUiModel
@@ -170,12 +172,19 @@ private fun rememberFilteredHomeOffers(
 }
 
 @Composable
-fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbacks: BuyerHomeCallbacks, modifier: Modifier = Modifier, refreshSignal: Int = 0) {
+fun BuyerHomeScreen(
+    homeViewModel: BuyerHomeViewModel = hiltViewModel(),
+    cartViewModel: CartViewModel = hiltViewModel(),
+    callbacks: BuyerHomeCallbacks,
+    modifier: Modifier = Modifier,
+    refreshSignal: Int = 0
+) {
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
     val merchantId = callbacks.merchantId
     val context = LocalContext.current
     val homeState by homeViewModel.viewState.collectAsStateWithLifecycle()
     val favoritesState by favoritesViewModel.viewState.collectAsStateWithLifecycle()
+    val cartState by cartViewModel.viewState.collectAsStateWithLifecycle()
     val effectiveIsGuest = callbacks.isGuest || homeState.isGuest
     val effectiveRadiusKm = nearbyRadiusKm(homeState.selectedRadiusKm, effectiveIsGuest)
 
@@ -212,7 +221,8 @@ fun BuyerHomeScreen(homeViewModel: BuyerHomeViewModel = hiltViewModel(), callbac
                 pageLoadFailed = homeState.pageLoadFailed,
                 usingCachedOffers = homeState.usingCachedOffers,
                 filters = filters,
-                isLocationDisabled = homeState.isLocationDisabled
+                isLocationDisabled = homeState.isLocationDisabled,
+                cartItemCount = cartState.storeCart.totalItemsCount
             ),
             callbacks = callbacks,
             actions = HomeHostActions(
@@ -236,6 +246,16 @@ private fun BuyerHomeHost(data: HomeContentData, callbacks: BuyerHomeCallbacks, 
     Box(modifier = modifier.fillMaxSize().background(SensusBackground)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             BuyerHomeLazyFeed(data = data, callbacks = callbacks, actions = actions)
+        }
+        if (data.cartItemCount > 0 && callbacks.onOpenCart != null) {
+            FloatingMapCartPill(
+                itemCount = data.cartItemCount,
+                onClick = callbacks.onOpenCart,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = 108.dp)
+            )
         }
         if (data.showRadiusSheet) {
             RadiusSelectorBottomSheet(

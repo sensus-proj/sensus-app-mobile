@@ -55,8 +55,8 @@ class PublishedOfferDetailsScreenTest {
                 )
             }
         }
-        compose.onNodeWithText(compose.activity.getString(R.string.detail_claim_one)).performClick()
-        assertEquals(1, quantity)
+        compose.onNodeWithText(compose.activity.getString(R.string.detail_claim_units, 2)).performClick()
+        assertEquals(2, quantity)
     }
 
     @Test

@@ -124,6 +124,10 @@ class ClaimsRepositoryImpl(
             if (ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) {
                 Result.Failure(AppError.Unauthorized())
             } else if (response.isSuccessful) {
+                val account = session.activeEmail
+                if (!account.isNullOrBlank()) {
+                    withContext(ioDispatcher) { claimIndex?.removeClaimId(account, claimId) }
+                }
                 Result.Success(Unit)
             } else {
                 failure(response.code())
