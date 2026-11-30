@@ -29,7 +29,8 @@ object OfferDetailsMapper {
             latitude = latitude,
             longitude = longitude,
             likesCount = likesCount,
-            isLikedByMe = isLikedByMe
+            isLikedByMe = isLikedByMe,
+            reservedUnits = reservedUnits
         ).toDomain()
         val publicOffer = offer.copy(
             couponCode = "",
@@ -41,7 +42,8 @@ object OfferDetailsMapper {
             expiresAtMillis = endsMillis,
             expirationDate = RemoteOfferMapper.formatExpirationLabel(endsMillis),
             likesCount = likesCount,
-            isLikedByMe = isLikedByMe
+            isLikedByMe = isLikedByMe,
+            reservedUnits = reservedUnits
         )
         return OfferDetails(publicOffer, viewCount, hasActiveClaim, startsMillis, likesCount, isLikedByMe)
     }

@@ -97,13 +97,17 @@ private data class BuyerMapHostInput(
 )
 
 @Composable
-fun BuyerMapScreen(mapViewModel: BuyerMapViewModel = hiltViewModel(), callbacks: BuyerMapCallbacks, modifier: Modifier = Modifier) {
+fun BuyerMapScreen(mapViewModel: BuyerMapViewModel = hiltViewModel(), callbacks: BuyerMapCallbacks, modifier: Modifier = Modifier, refreshSignal: Int = 0) {
     val savedViewModel: SavedInterestsViewModel = hiltViewModel()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapState by mapViewModel.viewState.collectAsState()
     val savedState by savedViewModel.viewState.collectAsState()
     val uiHolder = remember { BuyerMapUiStateHolder() }
+
+    LaunchedEffect(refreshSignal) {
+        if (refreshSignal > 0) mapViewModel.dispatchIntent(BuyerMapViewIntent.RefreshNearby)
+    }
 
     val effectiveIsGuest = callbacks.isGuest || mapState.isGuest
     val effectiveRadiusKm = nearbyRadiusKm(mapState.selectedRadiusKm, effectiveIsGuest)

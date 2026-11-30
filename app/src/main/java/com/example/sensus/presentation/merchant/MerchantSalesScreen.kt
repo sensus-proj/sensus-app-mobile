@@ -85,10 +85,14 @@ private const val SINGLE_ITEM_THUMB_DP = 60
 private const val MULTI_ITEM_THUMB_DP = 40
 
 @Composable
-fun MerchantSalesScreen(modifier: Modifier = Modifier, onNavigateBack: (() -> Unit)? = null) {
+fun MerchantSalesScreen(modifier: Modifier = Modifier, onNavigateBack: (() -> Unit)? = null, onClaimRedeemed: (() -> Unit)? = null) {
     SecureScreenEffect()
     val viewModel: MerchantSalesViewModel = hiltViewModel()
     val state by viewModel.viewState.collectAsStateWithLifecycle()
+    val redeemedId = state.result?.claimId
+    androidx.compose.runtime.LaunchedEffect(redeemedId) {
+        if (redeemedId != null) onClaimRedeemed?.invoke()
+    }
     MerchantSalesContent(state, viewModel::processIntent, modifier, onNavigateBack)
 }
 

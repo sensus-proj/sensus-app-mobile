@@ -26,7 +26,11 @@ data class ClaimSummary(
     val expiresAtEpochMs: Long,
     val qrPayload: String?,
     val totalUnits: Int = 1,
-    val items: List<ClaimItemSummary> = emptyList()
+    val items: List<ClaimItemSummary> = emptyList(),
+    val storeName: String? = null,
+    val imageUrl: String? = null,
+    val unitPrice: Double? = null,
+    val code: String? = null
 ) {
     fun isActiveAt(nowEpochMs: Long): Boolean = status == ClaimStatus.ACTIVE && expiresAtEpochMs > nowEpochMs
 

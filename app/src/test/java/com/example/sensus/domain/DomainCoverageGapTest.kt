@@ -183,6 +183,7 @@ class DomainCoverageGapTest {
         }
         assertTrue(claimRepo.createCartClaim(emptyList()).isFailure)
         assertTrue(claimRepo.createCartClaim(listOf(CartItem(baseOffer, 2))).isSuccess)
+        assertTrue(claimRepo.cancelClaim("c1").isSuccess)
 
         assertEquals("1.2 km", baseOffer.formattedDistance)
         assertEquals("800 m", baseOffer.copy(distanceMeters = 800).formattedDistance)

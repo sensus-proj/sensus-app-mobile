@@ -2,7 +2,7 @@ package com.example.sensus.domain.model
 
 import java.util.Locale
 
-private const val DEFAULT_COLLECT_MINUTES = 45
+private const val DEFAULT_COLLECT_MINUTES = 15
 private const val DEFAULT_RATING = 4.8
 private const val DEFAULT_MERCHANT_RATING = 0.0
 private const val DEFAULT_REVIEW_COUNT = 0
@@ -74,7 +74,8 @@ data class ProductOffer(
     val viewCount: Int? = null,
     val merchantProfile: MerchantProfile? = null,
     val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false
+    val isLikedByMe: Boolean = false,
+    val reservedUnits: Int = 0
 ) {
     val isPubliclyVisible: Boolean
         get() = status == OfferLifecycleStatus.ACTIVE && unitsLeft > 0

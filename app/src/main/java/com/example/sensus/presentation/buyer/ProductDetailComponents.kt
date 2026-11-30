@@ -32,12 +32,14 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,11 +101,22 @@ data class ProductDetailCallbacks(
     val onNavigateToRoute: ((ProductOffer) -> Unit)? = null,
     val onViewActiveClaim: (ProductOffer) -> Unit = onApartarClick,
     val onRequireAuth: () -> Unit = {},
-    val allowAddToCart: Boolean = true
+    val allowAddToCart: Boolean = true,
+    val refreshSignal: Int = 0
+)
+
+@ComposeUiModel
+internal data class ProductDetailTopBarActions(
+    val onNavigateBack: () -> Unit,
+    val onShareClick: () -> Unit,
+    val onFavoriteClick: () -> Unit,
+    val onPinClick: () -> Unit = {},
+    val isFavorite: Boolean = false,
+    val isPinned: Boolean = false
 )
 
 @Composable
-internal fun ProductDetailTopBar(onNavigateBack: () -> Unit, onShareClick: () -> Unit, onFavoriteClick: () -> Unit, isSaved: Boolean = false) {
+internal fun ProductDetailTopBar(actions: ProductDetailTopBarActions) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,11 +124,33 @@ internal fun ProductDetailTopBar(onNavigateBack: () -> Unit, onShareClick: () ->
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CircleWhiteIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Regresar", onNavigateBack)
+        CircleWhiteIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Regresar", actions.onNavigateBack)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircleWhiteIconButton(Icons.Default.Share, "Compartir", onShareClick)
-            CircleFavoriteIconButton(isFavorite = isSaved, onClick = onFavoriteClick)
+            CircleWhiteIconButton(Icons.Default.Share, "Compartir", actions.onShareClick)
+            CirclePinIconButton(isPinned = actions.isPinned, onClick = actions.onPinClick)
+            CircleFavoriteIconButton(isFavorite = actions.isFavorite, onClick = actions.onFavoriteClick)
         }
+    }
+}
+
+@Composable
+private fun CirclePinIconButton(isPinned: Boolean, onClick: () -> Unit) {
+    val containerColor = if (isPinned) SensusPurple else SensusSurface
+    val iconTint = if (isPinned) Color.White else SensusVioletInk
+    val iconVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin
+    val desc = if (isPinned) {
+        stringResource(R.string.saved_interests_pin_saved)
+    } else {
+        stringResource(R.string.saved_interests_pin_add)
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(containerColor)
+    ) {
+        Icon(imageVector = iconVector, contentDescription = desc, tint = iconTint)
     }
 }
 
@@ -246,31 +281,49 @@ internal fun ProductVisualHeroCard(offer: ProductOffer) {
                 Text(text = offer.category, fontSize = 13.sp, color = SensusTextMuted)
             }
         }
-        FlowRow(
+        HeroAvailabilityBadges(
+            offer = offer,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Surface(color = SensusDiscountTag, shape = RoundedCornerShape(8.dp)) {
-                Text(
-                    text = "-${offer.discountPercent}%",
-                    color = Ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-            Surface(color = SensusPurple, shape = RoundedCornerShape(8.dp)) {
-                Text(
-                    text = "Stock: ${offer.unitsLeft} disponibles",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+                .padding(12.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroAvailabilityBadges(offer: ProductOffer, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Surface(color = SensusDiscountTag, shape = RoundedCornerShape(8.dp)) {
+            Text(
+                text = "-${offer.discountPercent}%",
+                color = Ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        Surface(color = SensusPurple, shape = RoundedCornerShape(8.dp)) {
+            Text(
+                text = "Disponibles: ${offer.unitsLeft}",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        Surface(color = SensusVioletBg, shape = RoundedCornerShape(8.dp)) {
+            Text(
+                text = "Apartadas: ${offer.reservedUnits}",
+                color = SensusVioletInk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
         }
     }
 }
@@ -305,7 +358,7 @@ internal fun ProductTitleAndDatesSection(offer: ProductOffer) {
 }
 
 @Composable
-internal fun QuantitySelectorCard(quantity: Int, maxUnits: Int, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+internal fun QuantitySelectorCard(quantity: Int, maxUnits: Int, onDecrease: () -> Unit, onIncrease: () -> Unit, reservedUnits: Int = 0) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SensusSurface),
@@ -322,7 +375,11 @@ internal fun QuantitySelectorCard(quantity: Int, maxUnits: Int, onDecrease: () -
         ) {
             Column {
                 Text(text = "Selecciona cantidad a apartar", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = SensusTextPrimary)
-                Text(text = "$quantity de $maxUnits disponibles", fontSize = 13.sp, color = SensusTextMuted)
+                Text(
+                    text = "$quantity de $maxUnits disponibles · $reservedUnits apartadas",
+                    fontSize = 13.sp,
+                    color = SensusTextMuted
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuantityCircleButton(Icons.Default.Remove, "Disminuir", quantity > 1, onDecrease)

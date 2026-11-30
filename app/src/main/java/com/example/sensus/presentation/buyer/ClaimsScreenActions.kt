@@ -8,6 +8,7 @@ data class ClaimsScreenActions(
     val onNavigateBack: () -> Unit = {},
     val onNavigateToRoute: () -> Unit = {},
     val onClaimConfirmed: () -> Unit = {},
+    val onClaimCancelled: () -> Unit = {},
     val expectExisting: Boolean = false,
     val clock: Clock = Clock.systemUTC()
 )

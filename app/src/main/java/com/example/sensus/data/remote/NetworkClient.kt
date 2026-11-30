@@ -17,6 +17,7 @@ import com.example.sensus.data.remote.api.OfferFeedApiService
 import com.example.sensus.data.remote.api.OffersApiService
 import com.example.sensus.data.remote.api.ProfileApiService
 import com.example.sensus.data.remote.api.ReportsApiService
+import com.example.sensus.data.remote.api.SavedOffersApiService
 import com.example.sensus.data.remote.api.StoreReviewsApiService
 import com.example.sensus.data.remote.interceptor.AuthInterceptor
 import com.example.sensus.data.remote.interceptor.TokenRefreshAuthenticator
@@ -101,6 +102,7 @@ class NetworkClient(
     val interestsApi: InterestsApiService by lazy { publishingService<InterestsApiService>(publishingHttpClient(TIMEOUT_SECONDS)) }
     val discoveryApi: DiscoveryApiService by lazy { publishingService<DiscoveryApiService>(publishingHttpClient(TIMEOUT_SECONDS)) }
     val favoritesApi: FavoritesApiService by lazy { publishingService<FavoritesApiService>(publishingHttpClient(TIMEOUT_SECONDS)) }
+    val savedOffersApi: SavedOffersApiService by lazy { publishingService<SavedOffersApiService>(publishingHttpClient(TIMEOUT_SECONDS)) }
     val friendsApi: FriendsApiService by lazy { retrofit.create(FriendsApiService::class.java) }
     val claimsApi: ClaimsApiService by lazy { publishingService<ClaimsApiService>(offersHttpClient) }
     val notificationsApi: NotificationsApiService by lazy { publishingService<NotificationsApiService>(publishingHttpClient(TIMEOUT_SECONDS)) }

@@ -56,14 +56,22 @@ fun ProductDetailScreen(
     viewModel: ProductDetailViewModel = hiltViewModel()
 ) {
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
+    val savedInterestsViewModel: SavedInterestsViewModel = hiltViewModel()
     val friendsViewModel: FriendsViewModel = hiltViewModel()
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     val favoritesState by favoritesViewModel.viewState.collectAsStateWithLifecycle()
+    val savedState by savedInterestsViewModel.viewState.collectAsStateWithLifecycle()
     val friendsState by friendsViewModel.viewState.collectAsStateWithLifecycle()
     var showShareSheet by remember(offer.id) { mutableStateOf(false) }
 
-    ProductDetailEffects(offer = offer, viewModel = viewModel, onRequireAuth = callbacks.onRequireAuth)
+    ProductDetailEffects(
+        offer = offer,
+        refreshSignal = callbacks.refreshSignal,
+        viewModel = viewModel,
+        onRequireAuth = callbacks.onRequireAuth
+    )
     FavoritesEffectHandler(favoritesViewModel = favoritesViewModel, onRequireAuth = callbacks.onRequireAuth)
+    SavedInterestsEffectHandler(savedViewModel = savedInterestsViewModel, onRequireAuth = callbacks.onRequireAuth)
     ShareOfferEffectsHandler(
         friendsViewModel = friendsViewModel,
         onShared = { showShareSheet = false },
@@ -79,6 +87,8 @@ fun ProductDetailScreen(
             onAddToCart = { current, quantity -> cartViewModel.dispatchIntent(CartViewIntent.AddOffer(current, quantity)) },
             isSaved = offer.id in favoritesState.favoriteOfferIds,
             onToggleSaved = { target -> favoritesViewModel.dispatchIntent(FavoritesViewIntent.ToggleFavorite(target)) },
+            isPinned = offer.id in savedState.savedOfferIds,
+            onTogglePinned = { target -> savedInterestsViewModel.dispatchIntent(SavedInterestsViewIntent.ToggleOffer(target)) },
             onShareOffer = {
                 if (friendsState.isGuest) {
                     callbacks.onRequireAuth()
@@ -90,28 +100,43 @@ fun ProductDetailScreen(
         modifier = modifier
     )
 
-    if (showShareSheet) {
-        val offerToShare = state.details?.offer ?: offer
-        ShareOfferToFriendsDialog(
-            offer = offerToShare,
-            friends = friendsState.friends,
-            isSharing = friendsState.isSharingOffer,
-            actions = ShareOfferDialogActions(
-                onRefreshFriends = { friendsViewModel.dispatchIntent(FriendsViewIntent.Refresh) },
-                onDismiss = { showShareSheet = false },
-                onSendToFriends = { recipientIds ->
-                    showShareSheet = false
-                    friendsViewModel.dispatchIntent(FriendsViewIntent.ShareOffer(offerToShare.id, recipientIds))
-                }
-            )
-        )
-    }
+    ProductDetailShareDialog(
+        show = showShareSheet,
+        offer = state.details?.offer ?: offer,
+        friendsState = friendsState,
+        friendsViewModel = friendsViewModel,
+        onDismiss = { showShareSheet = false }
+    )
 }
 
 @Composable
-private fun ProductDetailEffects(offer: ProductOffer, viewModel: ProductDetailViewModel, onRequireAuth: () -> Unit) {
+private fun ProductDetailShareDialog(
+    show: Boolean,
+    offer: ProductOffer,
+    friendsState: FriendsViewState,
+    friendsViewModel: FriendsViewModel,
+    onDismiss: () -> Unit
+) {
+    if (!show) return
+    ShareOfferToFriendsDialog(
+        offer = offer,
+        friends = friendsState.friends,
+        isSharing = friendsState.isSharingOffer,
+        actions = ShareOfferDialogActions(
+            onRefreshFriends = { friendsViewModel.dispatchIntent(FriendsViewIntent.Refresh) },
+            onDismiss = onDismiss,
+            onSendToFriends = { recipientIds ->
+                onDismiss()
+                friendsViewModel.dispatchIntent(FriendsViewIntent.ShareOffer(offer.id, recipientIds))
+            }
+        )
+    )
+}
+
+@Composable
+private fun ProductDetailEffects(offer: ProductOffer, refreshSignal: Int, viewModel: ProductDetailViewModel, onRequireAuth: () -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(offer.id) {
+    LaunchedEffect(offer.id, refreshSignal) {
         viewModel.dispatchIntent(ProductDetailViewIntent.Load(offer.id, offer.likesCount, offer.isLikedByMe))
     }
     LaunchedEffect(viewModel) {
@@ -215,10 +240,14 @@ private fun ProductDetailScrollSection(
             .verticalScroll(rememberScrollState())
     ) {
         ProductDetailTopBar(
-            onNavigateBack = callbacks.onNavigateBack,
-            onShareClick = actions.onShareOffer,
-            onFavoriteClick = { actions.onToggleSaved(offer) },
-            isSaved = actions.isSaved
+            actions = ProductDetailTopBarActions(
+                onNavigateBack = callbacks.onNavigateBack,
+                onShareClick = actions.onShareOffer,
+                onFavoriteClick = { actions.onToggleSaved(offer) },
+                onPinClick = { actions.onTogglePinned(offer) },
+                isFavorite = actions.isSaved,
+                isPinned = actions.isPinned
+            )
         )
         ProductDetailStatus(state) { actions.onIntent(ProductDetailViewIntent.Load(offer.id)) }
         if (showAddedNotice) {
@@ -232,6 +261,7 @@ private fun ProductDetailScrollSection(
         QuantitySelectorCard(
             quantity = quantity,
             maxUnits = offer.unitsLeft,
+            reservedUnits = offer.reservedUnits,
             onDecrease = { if (quantity > 1) actions.onIntent(ProductDetailViewIntent.ChangeQuantity(quantity - 1)) },
             onIncrease = { if (quantity < offer.unitsLeft) actions.onIntent(ProductDetailViewIntent.ChangeQuantity(quantity + 1)) }
         )
@@ -354,5 +384,7 @@ internal data class ProductDetailActions(
     val onAddToCart: (ProductOffer, Int) -> Unit,
     val isSaved: Boolean = false,
     val onToggleSaved: (ProductOffer) -> Unit = {},
+    val isPinned: Boolean = false,
+    val onTogglePinned: (ProductOffer) -> Unit = {},
     val onShareOffer: () -> Unit = {}
 )

@@ -25,7 +25,8 @@ data class OfferDetailsDto(
     val viewCount: Int,
     val hasActiveClaim: Boolean,
     val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false
+    val isLikedByMe: Boolean = false,
+    val reservedUnits: Int = 0
 )
 
 @Serializable

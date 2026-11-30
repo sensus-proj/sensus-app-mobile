@@ -152,6 +152,8 @@ class PushViewModelTest {
             assertEquals(PushViewEffect.OpenFriends, awaitItem())
             requests.submit(PushTarget.MerchantClaims)
             assertEquals(PushViewEffect.OpenMerchantClaims, awaitItem())
+            requests.submit(PushTarget.MyClaims)
+            assertEquals(PushViewEffect.OpenMyClaims, awaitItem())
             requests.submit(PushTarget.Offer("gone"))
             assertEquals(PushViewEffect.OfferUnavailable, awaitItem())
             requests.submit(PushTarget.Home)

@@ -1,6 +1,7 @@
 package com.example.sensus.presentation.push
 
 import com.example.sensus.SensusApp
+import com.example.sensus.domain.model.PushPayload
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -14,9 +15,9 @@ class SensusMessagingService : FirebaseMessagingService() {
         (application as? SensusApp)?.notificationsDeviceSync?.sync(token)
     }
 
-    /** Solo se invoca con la app en primer plano (o para mensajes de solo datos). */
+    /** Se invoca tanto con la app abierta como con mensajes de solo datos en segundo plano/cerrada. */
     override fun onMessageReceived(message: RemoteMessage) {
-        val notification = message.notification ?: return
-        PushNotificationPresenter.show(applicationContext, notification.title, notification.body, message.data)
+        val content = PushPayload.resolveContent(message.notification?.title, message.notification?.body, message.data) ?: return
+        PushNotificationPresenter.show(applicationContext, content.title, content.body, message.data)
     }
 }

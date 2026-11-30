@@ -121,6 +121,7 @@ internal fun applyPushNavigation(state: MainAppState, effect: PushViewEffect, co
             activeClaimExpected = true
             activeApartadoOffer = effect.offer
         }
+        PushViewEffect.OpenMyClaims -> state.openFromPush { showMyClaims = true }
         PushViewEffect.OpenMerchantClaims -> state.openMerchantSales()
         PushViewEffect.OpenFriends -> state.openFromPush {
             buyerTabIndex = TAB_COMMUNITY

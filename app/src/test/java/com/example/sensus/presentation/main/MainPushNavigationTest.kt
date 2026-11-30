@@ -99,6 +99,11 @@ class MainPushNavigationTest {
         assertTrue(merchant.isMerchantMode)
         assertEquals(MERCHANT_TAB_SALES, merchant.merchantTabIndex)
         assertFalse(merchant.showNotifications)
+
+        val buyerClaims = stateWithOverlays()
+        applyPushNavigation(buyerClaims, PushViewEffect.OpenMyClaims, context)
+        assertFalse(buyerClaims.isMerchantMode)
+        assertTrue(buyerClaims.showMyClaims)
     }
 
     @Test

@@ -113,19 +113,43 @@ class ClaimsRepositoryImpl(
         return request(false, { api.getClaim(claimId) }, session) { ClaimStatus.from(it.status) }
     }
 
+    override suspend fun cancelClaim(claimId: String): Result<Unit> {
+        val session = sessions.sessionState.value
+        val identity = ClaimsSessionIdentity.from(session)
+        if (!session.isAuthenticated() || ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) {
+            return Result.Failure(AppError.Unauthorized())
+        }
+        return executeClaimCall {
+            val response = api.cancelClaim(claimId)
+            if (ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) {
+                Result.Failure(AppError.Unauthorized())
+            } else if (response.isSuccessful) {
+                Result.Success(Unit)
+            } else {
+                failure(response.code())
+            }
+        }
+    }
+
     override suspend fun getMyClaims(): Result<List<ClaimSummary>> {
         val session = sessions.sessionState.value
         val identity = ClaimsSessionIdentity.from(session)
-        return if (!session.isAuthenticated() || ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) {
-            Result.Failure(AppError.Unauthorized())
+        if (!session.isAuthenticated()) return Result.Failure(AppError.Unauthorized())
+        val remoteResult = executeClaimCall {
+            val response = api.getMyClaims()
+            mapClaimsResponse(response, identity, sessions.sessionState.value)
+        }
+        val useFallback = remoteResult is Result.Failure && remoteResult.error is AppError.NotFound
+        return if (useFallback) loadIndexedClaimsFallback(session, identity) else remoteResult
+    }
+
+    private suspend fun loadIndexedClaimsFallback(session: SessionState, identity: ClaimsSessionIdentity): Result<List<ClaimSummary>> {
+        val account = session.activeEmail?.takeIf { it.isNotBlank() } ?: return Result.Success(emptyList())
+        val claimIds = withContext(ioDispatcher) { claimIndex?.getClaimIds(account).orEmpty() }
+        return if (claimIds.isEmpty()) {
+            Result.Success(emptyList())
         } else {
-            val account = session.activeEmail?.takeIf { it.isNotBlank() }
-            val claimIds = if (account == null) emptyList() else withContext(ioDispatcher) { claimIndex?.getClaimIds(account).orEmpty() }
-            if (account == null || claimIds.isEmpty()) {
-                Result.Success(emptyList())
-            } else {
-                aggregateClaimOutcomes(fetchSummariesBounded(claimIds, account, identity))
-            }
+            aggregateClaimOutcomes(fetchSummariesBounded(claimIds, account, identity))
         }
     }
 
@@ -142,7 +166,7 @@ class ClaimsRepositoryImpl(
         }
 
     private suspend fun fetchClaimSummary(claimId: String, account: String, identity: ClaimsSessionIdentity): FetchClaimOutcome =
-        when (val result = execute { fetchSingleClaim(claimId, identity) }) {
+        when (val result = executeClaimCall { fetchSingleClaim(claimId, identity) }) {
             is Result.Success -> FetchClaimOutcome.Loaded(result.data)
             is Result.Failure -> {
                 if (result.error is AppError.NotFound) {
@@ -195,39 +219,13 @@ class ClaimsRepositoryImpl(
             return Result.Failure(AppError.Unauthorized())
         }
         if (merchant && !session.isMerchantRegistered) return Result.Failure(AppError.Forbidden())
-        return execute {
+        return executeClaimCall {
             val response = call()
-            if (ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) return@execute Result.Failure(AppError.Unauthorized())
+            if (ClaimsSessionIdentity.from(sessions.sessionState.value) != identity) return@executeClaimCall Result.Failure(AppError.Unauthorized())
             val body = response.body()
             if (response.code() == HTTP_OK && body != null) Result.Success(map(body)) else failure(response.code())
         }
     }
-
-    private suspend fun <T> execute(block: suspend () -> Result<T>): Result<T> = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: SerializationException) {
-        Result.Failure(AppError.Unprocessable())
-    } catch (http: HttpException) {
-        failure(http.code())
-    } catch (_: IOException) {
-        Result.Failure(AppError.Network())
-    } catch (_: DateTimeParseException) {
-        Result.Failure(AppError.Unprocessable())
-    } catch (_: IllegalArgumentException) {
-        Result.Failure(AppError.Unprocessable())
-    }
-
-    private fun failure(status: Int): Result<Nothing> = Result.Failure(
-        when (status) {
-            HTTP_UNAUTHORIZED -> AppError.Unauthorized()
-            HTTP_FORBIDDEN -> AppError.Forbidden()
-            HTTP_NOT_FOUND -> AppError.NotFound()
-            HTTP_CONFLICT, HTTP_TOO_MANY_REQUESTS -> AppError.Unprocessable()
-            else -> AppError.Generic()
-        }
-    )
 }
 
 private fun ClaimOfferResultDto.toOfferClaim(): OfferClaim {
@@ -281,6 +279,9 @@ private fun ClaimDetailDto.toSummary(): ClaimSummary {
     val mappedItems = items.toDomainItems()
     val resolvedTitle = offerTitle?.trim()?.takeIf { it.isNotEmpty() }
         ?: mappedItems.firstOrNull()?.offerTitle?.trim()?.takeIf { it.isNotEmpty() }
+    val resolvedImage = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+        ?: mappedItems.firstOrNull()?.imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+    val resolvedPrice = unitPrice ?: mappedItems.firstOrNull()?.unitPrice
     return ClaimSummary(
         claimId = claimId,
         offerId = offerId,
@@ -289,7 +290,11 @@ private fun ClaimDetailDto.toSummary(): ClaimSummary {
         expiresAtEpochMs = Instant.parse(expiresAtUtc).toEpochMilli(),
         qrPayload = payload,
         totalUnits = totalUnits.coerceAtLeast(mappedItems.sumOf { it.quantity }.coerceAtLeast(1)),
-        items = mappedItems
+        items = mappedItems,
+        storeName = storeName?.trim()?.takeIf { it.isNotEmpty() },
+        imageUrl = resolvedImage,
+        unitPrice = resolvedPrice,
+        code = code?.trim()?.takeIf { it.isNotEmpty() } ?: payload
     )
 }
 
@@ -304,6 +309,42 @@ private fun aggregateClaimOutcomes(outcomes: List<FetchClaimOutcome>): Result<Li
     } else {
         Result.Success(loaded)
     }
+}
+
+private suspend fun <T> executeClaimCall(block: suspend () -> Result<T>): Result<T> = try {
+    block()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: SerializationException) {
+    Result.Failure(AppError.Unprocessable())
+} catch (http: HttpException) {
+    failure(http.code())
+} catch (_: IOException) {
+    Result.Failure(AppError.Network())
+} catch (_: DateTimeParseException) {
+    Result.Failure(AppError.Unprocessable())
+} catch (_: IllegalArgumentException) {
+    Result.Failure(AppError.Unprocessable())
+}
+
+private fun failure(status: Int): Result<Nothing> = Result.Failure(
+    when (status) {
+        HTTP_UNAUTHORIZED -> AppError.Unauthorized()
+        HTTP_FORBIDDEN -> AppError.Forbidden()
+        HTTP_NOT_FOUND -> AppError.NotFound()
+        HTTP_CONFLICT, HTTP_TOO_MANY_REQUESTS -> AppError.Unprocessable()
+        else -> AppError.Generic()
+    }
+)
+
+private fun mapClaimsResponse(
+    response: Response<List<ClaimDetailDto>>,
+    identity: ClaimsSessionIdentity,
+    currentSession: SessionState
+): Result<List<ClaimSummary>> = when {
+    ClaimsSessionIdentity.from(currentSession) != identity -> Result.Failure(AppError.Unauthorized())
+    response.isSuccessful -> Result.Success(response.body().orEmpty().mapNotNull { runCatching { it.toSummary() }.getOrNull() })
+    else -> failure(response.code())
 }
 
 private fun SessionState.isAuthenticated(): Boolean = isSessionActive && !isGuest && !activeToken.isNullOrBlank()

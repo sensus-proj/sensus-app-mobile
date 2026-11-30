@@ -11,6 +11,7 @@ import com.example.sensus.domain.repository.CartRepository
 import com.example.sensus.domain.repository.ClaimsRepository
 import com.example.sensus.domain.repository.SessionRepository
 import com.example.sensus.domain.repository.SessionState
+import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RedeemClaimUseCase
@@ -301,5 +302,77 @@ class ClaimsViewModelsTest {
         dispatcher.scheduler.runCurrent()
         assertEquals(2, vm.viewState.value.result?.items?.size)
         assertEquals("https://cdn.example/pan.jpg", vm.viewState.value.result?.items?.first()?.imageUrl)
+    }
+
+    @Test
+    fun cancelActiveClaimEmitsCancelledAndClearsConfirmation() = runTest(dispatcher) {
+        coEvery { repository.createClaim("offer") } returns Result.Success(claim)
+        coEvery { repository.cancelClaim("claim") } returns Result.Success(Unit)
+        val vm = ClaimOfferViewModel(
+            CreateClaimUseCase(repository),
+            sessions,
+            cart,
+            RestoreClaimUseCase(repository),
+            CheckClaimStatusUseCase(repository),
+            CancelClaimUseCase(repository)
+        )
+        dispatcher.scheduler.runCurrent()
+        vm.viewEffect.test {
+            vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+            vm.processIntent(ClaimOfferViewIntent.Submit("offer"))
+            dispatcher.scheduler.runCurrent()
+            assertEquals(ClaimOfferViewEffect.Confirmed("offer"), awaitItem())
+
+            vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+            dispatcher.scheduler.runCurrent()
+            assertEquals(ClaimOfferViewEffect.Cancelled("offer"), awaitItem())
+            assertTrue(vm.viewState.value.isCancelled)
+            assertTrue(vm.viewState.value.isTerminal)
+            vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+            dispatcher.scheduler.runCurrent()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun cancelFailureAndContractHelpersReflectState() = runTest(dispatcher) {
+        val offerA = com.example.sensus.domain.model.ProductOffer("o1", "Pan", "Tienda", "Panadería", 40.0, 20.0, 50, 10, 100, merchantId = "m1")
+        val stateWithItems = com.example.sensus.presentation.buyer.ClaimOfferViewState(
+            offerId = "o1",
+            items = listOf(com.example.sensus.domain.model.CartItem(offerA, 3)),
+            expectExisting = true,
+            claimStatus = ClaimStatus.EXPIRED
+        )
+        assertTrue(stateWithItems.existingCodeUnavailable)
+        assertTrue(stateWithItems.isTerminal)
+        assertEquals(3, stateWithItems.totalUnits)
+        assertEquals(1, com.example.sensus.presentation.buyer.ClaimOfferViewState().totalUnits)
+
+        val noCancelVm = ClaimOfferViewModel(CreateClaimUseCase(repository), sessions, cart, RestoreClaimUseCase(repository))
+        noCancelVm.processIntent(ClaimOfferViewIntent.Cancel("c1"))
+
+        coEvery { repository.createClaim("offer") } returns Result.Success(claim)
+        val pendingCancel = CompletableDeferred<Result<Unit>>()
+        coEvery { repository.cancelClaim("claim") } coAnswers { pendingCancel.await() }
+        val vm = ClaimOfferViewModel(
+            CreateClaimUseCase(repository),
+            sessions,
+            cart,
+            RestoreClaimUseCase(repository),
+            CheckClaimStatusUseCase(repository),
+            CancelClaimUseCase(repository)
+        )
+        vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+        vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+        vm.processIntent(ClaimOfferViewIntent.Submit("offer"))
+        dispatcher.scheduler.runCurrent()
+        vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+        vm.processIntent(ClaimOfferViewIntent.Cancel("claim"))
+        dispatcher.scheduler.runCurrent()
+        assertTrue(vm.viewState.value.cancelling)
+        pendingCancel.complete(Result.Failure(AppError.Conflict("No cancelable")))
+        dispatcher.scheduler.runCurrent()
+        assertFalse(vm.viewState.value.cancelling)
+        assertTrue(vm.viewState.value.error is AppError.Conflict)
     }
 }

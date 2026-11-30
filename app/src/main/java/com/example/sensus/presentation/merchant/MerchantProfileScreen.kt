@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Phone
@@ -135,6 +136,7 @@ private data class MerchantProfileActions(
     val onToggleOpen: (Boolean) -> Unit,
     val onPhotoClick: () -> Unit,
     val onEditClick: () -> Unit,
+    val onNotificationPreferencesClick: () -> Unit,
     val onSwitchToBuyer: () -> Unit
 )
 
@@ -152,7 +154,12 @@ private enum class MerchantProfileSheet {
 }
 
 @Composable
-fun MerchantProfileScreen(viewModel: MerchantProfileViewModel = hiltViewModel(), onSwitchToBuyer: () -> Unit, modifier: Modifier = Modifier) {
+fun MerchantProfileScreen(
+    viewModel: MerchantProfileViewModel = hiltViewModel(),
+    onSwitchToBuyer: () -> Unit,
+    onNotificationPreferencesClick: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     SecureScreenEffect()
     val profileState by viewModel.viewState.collectAsState()
     val store = profileState.store
@@ -177,6 +184,7 @@ fun MerchantProfileScreen(viewModel: MerchantProfileViewModel = hiltViewModel(),
             onToggleOpen = { viewModel.dispatchIntent(MerchantProfileViewIntent.ToggleStoreOpen(it)) },
             onPhotoClick = { activeSheet = MerchantProfileSheet.FACADE_PICKER },
             onEditClick = { activeSheet = MerchantProfileSheet.EDIT },
+            onNotificationPreferencesClick = onNotificationPreferencesClick,
             onSwitchToBuyer = onSwitchToBuyer
         ),
         modifier = modifier
@@ -299,8 +307,39 @@ private fun MerchantProfileListContent(
         }
         item { MerchantOpenToggleCard(isOpen = display.isOpen, isUpdating = display.isUpdatingStatus, onToggle = actions.onToggleOpen) }
         item { MerchantDetailsCard(display = display, phone = store.phone, onEditClick = actions.onEditClick) }
+        item { MerchantNotificationPreferencesCard(onClick = actions.onNotificationPreferencesClick) }
         item { AppearanceSettings() }
         item { SwitchToBuyerModeButton(onClick = actions.onSwitchToBuyer) }
+    }
+}
+
+@Composable
+private fun MerchantNotificationPreferencesCard(onClick: () -> Unit) {
+    Surface(
+        shape = MerchantCardShape,
+        color = SensusSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MerchantCardShape)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(imageVector = Icons.Default.NotificationsNone, contentDescription = null, tint = SensusPurple)
+                Text(text = "Preferencias de notificaciones", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = SensusTextPrimary)
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = SensusTextSecondary
+            )
+        }
     }
 }
 
