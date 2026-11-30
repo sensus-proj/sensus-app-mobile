@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.example.sensus.domain.model.ProductOffer
 import com.example.sensus.presentation.buyer.ClaimOfferContent
+import com.example.sensus.presentation.buyer.ClaimOfferViewIntent
 import com.example.sensus.presentation.buyer.ClaimOfferViewState
 import com.example.sensus.presentation.buyer.ClaimsScreenActions
 import org.junit.Assert.assertEquals
@@ -26,7 +27,7 @@ class ClaimsUnavailableCodeTest {
                     offer,
                     ClaimOfferViewState(offerId = "offer", expectExisting = true),
                     ClaimsScreenActions(expectExisting = true),
-                    onClaim = { submissions++ }
+                    onIntent = { if (it is ClaimOfferViewIntent.Submit) submissions++ }
                 )
             }
         }

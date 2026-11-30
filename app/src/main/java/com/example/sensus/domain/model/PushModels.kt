@@ -72,4 +72,12 @@ object PushPayload {
     private fun offerTarget(offerId: String?, build: (String) -> PushTarget): PushTarget = offerId?.let(build) ?: PushTarget.Home
 
     private fun isWellFormed(key: String, value: String): Boolean = if (key == KEY_TYPE) TYPE_PATTERN.matches(value) else ID_PATTERN.matches(value)
+
+    data class PushDisplayContent(val title: String, val body: String?)
+
+    fun resolveContent(notificationTitle: String?, notificationBody: String?, data: Map<String, String>): PushDisplayContent? {
+        val title = notificationTitle ?: data["title"] ?: return null
+        val body = notificationBody ?: data["body"]
+        return PushDisplayContent(title, body)
+    }
 }

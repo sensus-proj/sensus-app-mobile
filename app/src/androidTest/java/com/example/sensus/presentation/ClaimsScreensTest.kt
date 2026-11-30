@@ -14,6 +14,7 @@ import com.example.sensus.domain.model.ClaimRedemption
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.model.ProductOffer
 import com.example.sensus.presentation.buyer.ClaimOfferContent
+import com.example.sensus.presentation.buyer.ClaimOfferViewIntent
 import com.example.sensus.presentation.buyer.ClaimOfferViewState
 import com.example.sensus.presentation.buyer.ClaimsScreenActions
 import com.example.sensus.presentation.merchant.MerchantSalesContent
@@ -35,7 +36,14 @@ class ClaimsScreensTest {
         var calls = 0
         val offer = ProductOffer("offer", "Pan", "Tienda", "Panadería", 20.0, 10.0, 50, 1, 20)
         compose.setContent {
-            MaterialTheme { ClaimOfferContent(offer, ClaimOfferViewState(), ClaimsScreenActions(), onClaim = { calls++ }) }
+            MaterialTheme {
+                ClaimOfferContent(
+                    offer,
+                    ClaimOfferViewState(),
+                    ClaimsScreenActions(),
+                    onIntent = { if (it is ClaimOfferViewIntent.Submit) calls++ }
+                )
+            }
         }
         compose.runOnIdle { assertEquals(0, calls) }
         compose.onNodeWithText("Confirmar apartado de una unidad").performClick()
@@ -56,7 +64,7 @@ class ClaimsScreensTest {
                         onNavigateToRoute = { routes++ },
                         clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
                     ),
-                    onClaim = {}
+                    onIntent = {}
                 )
             }
         }

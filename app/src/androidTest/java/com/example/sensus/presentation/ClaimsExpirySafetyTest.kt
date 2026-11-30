@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.model.ProductOffer
 import com.example.sensus.presentation.buyer.ClaimOfferContent
+import com.example.sensus.presentation.buyer.ClaimOfferViewIntent
 import com.example.sensus.presentation.buyer.ClaimOfferViewState
 import com.example.sensus.presentation.buyer.ClaimsScreenActions
 import com.example.sensus.presentation.common.ConfirmedClaimQr
@@ -34,7 +35,7 @@ class ClaimsExpirySafetyTest {
                     offer,
                     ClaimOfferViewState(result = claim),
                     ClaimsScreenActions(clock = clock),
-                    onClaim = { submissions++ }
+                    onIntent = { if (it is ClaimOfferViewIntent.Submit) submissions++ }
                 )
             }
         }
