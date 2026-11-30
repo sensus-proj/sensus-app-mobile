@@ -98,7 +98,8 @@ data class ProductDetailCallbacks(
     val onApartarDirect: (ProductOffer, Int) -> Unit = { off, _ -> onApartarClick(off) },
     val onNavigateToRoute: ((ProductOffer) -> Unit)? = null,
     val onViewActiveClaim: (ProductOffer) -> Unit = onApartarClick,
-    val onRequireAuth: () -> Unit = {}
+    val onRequireAuth: () -> Unit = {},
+    val allowAddToCart: Boolean = true
 )
 
 @Composable
@@ -544,18 +545,20 @@ private fun ProductBottomPriceSummary(offer: ProductOffer, quantity: Int) {
 @Composable
 private fun ProductBottomActionButtons(actions: ProductBottomBarActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            colors = sensusOutlinedButtonColors(),
-            onClick = actions.onAddToCart,
-            enabled = actions.enabled,
-            shape = SensusButtonShape,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.AddShoppingCart,
-                contentDescription = "Agregar a la bolsa",
-                modifier = Modifier.size(18.dp)
-            )
+        if (actions.allowAddToCart) {
+            OutlinedButton(
+                colors = sensusOutlinedButtonColors(),
+                onClick = actions.onAddToCart,
+                enabled = actions.enabled,
+                shape = SensusButtonShape,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AddShoppingCart,
+                    contentDescription = "Agregar a la bolsa",
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Button(
             onClick = actions.onApartarDirect,
@@ -607,5 +610,6 @@ internal data class ProductBottomBarActions(
     val enabled: Boolean,
     val onAddToCart: () -> Unit,
     val onApartarDirect: () -> Unit,
-    val hasActiveClaim: Boolean = false
+    val hasActiveClaim: Boolean = false,
+    val allowAddToCart: Boolean = true
 )

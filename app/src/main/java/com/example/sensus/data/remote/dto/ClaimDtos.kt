@@ -19,7 +19,8 @@ data class OfferClaimItemDto(
     @SerialName("offerId") val offerId: String,
     @SerialName("quantity") val quantity: Int = 1,
     @SerialName("offerTitle") val offerTitle: String? = null,
-    @SerialName("unitPrice") val unitPrice: Double? = null
+    @SerialName("unitPrice") val unitPrice: Double? = null,
+    @SerialName("imageUrl") val imageUrl: String? = null
 )
 
 @Serializable

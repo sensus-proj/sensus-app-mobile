@@ -2,6 +2,7 @@ package com.example.sensus.presentation.buyer
 
 import com.example.sensus.common.AppError
 import com.example.sensus.domain.model.CartItem
+import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.presentation.base.ViewEffect
 import com.example.sensus.presentation.base.ViewIntent
@@ -13,10 +14,12 @@ data class ClaimOfferViewState(
     val expectExisting: Boolean = false,
     val loading: Boolean = false,
     val result: OfferClaim? = null,
+    val claimStatus: ClaimStatus = ClaimStatus.ACTIVE,
     val error: AppError? = null
 ) : ViewState {
     val canSubmit: Boolean get() = !loading && result == null && !expectExisting
     val existingCodeUnavailable: Boolean get() = expectExisting && result == null && !loading
+    val isRedeemed: Boolean get() = claimStatus == ClaimStatus.REDEEMED
     val totalUnits: Int get() = result?.totalUnits ?: items.sumOf { it.quantity }.coerceAtLeast(1)
 }
 
@@ -28,6 +31,7 @@ sealed interface ClaimOfferViewIntent : ViewIntent {
     ) : ClaimOfferViewIntent
 
     data class Submit(val value: String, val items: List<CartItem> = emptyList()) : ClaimOfferViewIntent
+    data class RefreshStatus(val claimId: String) : ClaimOfferViewIntent
 }
 
 sealed interface ClaimOfferViewEffect : ViewEffect {

@@ -2,8 +2,10 @@ package com.example.sensus.domain
 
 import com.example.sensus.common.Result
 import com.example.sensus.domain.model.ClaimRedemption
+import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.repository.ClaimsRepository
+import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RedeemClaimUseCase
 import io.mockk.coEvery
@@ -38,5 +40,15 @@ class ClaimsUseCasesTest {
         val expected = Result.Success(OfferClaim("claim", "offer", "code", "payload", 1L))
         coEvery { repository.createClaim("offer") } returns expected
         assertEquals(expected, CreateClaimUseCase(repository)("offer"))
+    }
+
+    @Test
+    fun checkStatusValidatesBlankAndTrimsClaimId() = runTest {
+        assertTrue(CheckClaimStatusUseCase(repository)("   ") is Result.Failure)
+        coVerify(exactly = 0) { repository.getClaimStatus(any()) }
+
+        coEvery { repository.getClaimStatus("claim-42") } returns Result.Success(ClaimStatus.REDEEMED)
+        assertEquals(Result.Success(ClaimStatus.REDEEMED), CheckClaimStatusUseCase(repository)("  claim-42  "))
+        coVerify(exactly = 1) { repository.getClaimStatus("claim-42") }
     }
 }

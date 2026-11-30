@@ -3,12 +3,15 @@ package com.example.sensus.presentation
 import app.cash.turbine.test
 import com.example.sensus.common.AppError
 import com.example.sensus.common.Result
+import com.example.sensus.domain.model.ClaimItemSummary
 import com.example.sensus.domain.model.ClaimRedemption
+import com.example.sensus.domain.model.ClaimStatus
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.repository.CartRepository
 import com.example.sensus.domain.repository.ClaimsRepository
 import com.example.sensus.domain.repository.SessionRepository
 import com.example.sensus.domain.repository.SessionState
+import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
 import com.example.sensus.domain.usecase.RedeemClaimUseCase
 import com.example.sensus.domain.usecase.RestoreClaimUseCase
@@ -242,5 +245,61 @@ class ClaimsViewModelsTest {
             expectNoEvents()
         }
         coVerify(exactly = 1) { repository.createClaim("offer") }
+    }
+
+    @Test
+    fun refreshStatusMarksOfferRedeemedAndPreservesStatusOnReinitialize() = runTest(dispatcher) {
+        coEvery { repository.createClaim("offer") } returns Result.Success(claim)
+        coEvery { repository.getClaimStatus("claim") } returnsMany listOf(
+            Result.Success(ClaimStatus.ACTIVE),
+            Result.Success(ClaimStatus.REDEEMED)
+        )
+        val vm = ClaimOfferViewModel(
+            CreateClaimUseCase(repository),
+            sessions,
+            cart,
+            RestoreClaimUseCase(repository),
+            CheckClaimStatusUseCase(repository)
+        )
+        dispatcher.scheduler.runCurrent()
+        vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+        vm.processIntent(ClaimOfferViewIntent.Submit("offer"))
+        dispatcher.scheduler.runCurrent()
+        assertFalse(vm.viewState.value.isRedeemed)
+
+        vm.processIntent(ClaimOfferViewIntent.RefreshStatus("claim"))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(ClaimStatus.ACTIVE, vm.viewState.value.claimStatus)
+        assertFalse(vm.viewState.value.isRedeemed)
+
+        vm.processIntent(ClaimOfferViewIntent.RefreshStatus("claim"))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(ClaimStatus.REDEEMED, vm.viewState.value.claimStatus)
+        assertTrue(vm.viewState.value.isRedeemed)
+
+        vm.processIntent(ClaimOfferViewIntent.Initialize("offer"))
+        assertTrue(vm.viewState.value.isRedeemed)
+    }
+
+    @Test
+    fun merchantRedemptionRetainsSingleAndMultiItemSummaries() = runTest(dispatcher) {
+        val redemption = ClaimRedemption(
+            claimId = "c-multi",
+            offerId = "o-1",
+            merchantId = "m-1",
+            redeemedAtEpochMs = 100L,
+            totalUnits = 3,
+            items = listOf(
+                ClaimItemSummary("o-1", 1, "Pan", 15.0, "https://cdn.example/pan.jpg"),
+                ClaimItemSummary("o-2", 2, "Café", 12.0, "https://cdn.example/cafe.jpg")
+            )
+        )
+        coEvery { repository.redeemClaim("qr-multi") } returns Result.Success(redemption)
+        val vm = MerchantSalesViewModel(RedeemClaimUseCase(repository), sessions)
+        dispatcher.scheduler.runCurrent()
+        vm.processIntent(MerchantSalesViewIntent.Submit("qr-multi"))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(2, vm.viewState.value.result?.items?.size)
+        assertEquals("https://cdn.example/pan.jpg", vm.viewState.value.result?.items?.first()?.imageUrl)
     }
 }
