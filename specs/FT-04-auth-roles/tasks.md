@@ -50,3 +50,5 @@
 ## Fase F — Corrección de la contraseña en el registro (2026-12-01)
 
 - [x] T04.30 Alinear el texto y la validación del registro con el servidor (RF-04-03), con pruebas de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`
+- [x] T04.31 Iniciar sin marcar la aceptación de Términos y Privacidad (RF-04-09), con prueba de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`
+- [x] T04.32 Volver al registro después de revisar los términos, sin guardar contraseñas ni registrar la aceptación antes de crear la cuenta (RF-04-10), con pruebas de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`

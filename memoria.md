@@ -1356,3 +1356,18 @@ Adoptada a partir de los proyectos de referencia del profesor (`MovilSDD`, `API_
 - **Spec:** RF-04-03 exigía un símbolo que ni la app ni el servidor pedían. Se concilió con el contrato del servidor: el símbolo es opcional.
 - **Regresión:** antes de la corrección fallaron 2 de 5 pruebas de `RegisterFormValidatorTest` (`abc123` era aceptada y `Ñ` contaba como mayúscula). Después pasaron las 5. `AuthFlowE2ETest` se actualizó y suma un caso; solo se compiló.
 - **Validación:** 573/573 pruebas unitarias, Kover 91.02 %, Detekt, ktlint, Lint, compilación de app y pruebas instrumentadas, y los cinco gates SDD en verde. Pendiente: ejecutar `AuthFlowE2ETest` y revisar la pantalla en un dispositivo.
+
+### FT-04 — Aceptación de términos sin marcar por defecto (2026-12-01)
+
+- **Causa:** `RegisterFormState.acceptTerms` iniciaba en `true`, por lo que la aceptación de Términos y Privacidad aparecía marcada sin una acción de la persona.
+- **Corrección:** inicia en `false` (RF-04-09). La validación que bloquea el registro sin aceptación no cambia.
+- **Regresión:** `termsAcceptance_startsUnchecked_andBlocksTheForm` falló antes del cambio y pasó después. `AuthFlowE2ETest` suma un caso de la casilla; solo se compiló.
+- **Validación:** 574/574 pruebas unitarias, Kover 91.02 %, Detekt, ktlint, Lint, compilación de app y pruebas instrumentadas, y los cinco gates SDD en verde. Pendiente: revisar la pantalla en un dispositivo.
+- **Seguimiento:** la navegación de «Aceptar» en los términos abiertos desde el registro se corrigió en T04.32.
+
+### FT-04 — Volver al registro después de revisar los términos (2026-12-01)
+
+- **Causa (revisión de código):** al abrir los términos desde el registro y tocar «Aceptar», `AppViewModel` guardaba la aceptación y dirigía a `MAIN` sin que existiera una cuenta. Además, el formulario se perdía al salir de la pantalla.
+- **Corrección (RF-04-10):** `RegistrationDraft` conserva en memoria nombre, correo, teléfono y el estado de los términos, nunca contraseñas. «Aceptar» regresa al registro. La aceptación se guarda solo cuando la cuenta ya se creó. El borrador se borra al completar el registro, salir del flujo, cerrar sesión o abrir un enlace profundo.
+- **Regresión:** antes de la corrección fallaron 5 de las 8 pruebas de `RegistrationTermsFlowTest` y `RegistrationDraftTest`; después pasaron las 8. `AuthFlowE2ETest` suma la restauración sin contraseñas; solo se compiló.
+- **Validación:** 582/582 pruebas unitarias, Kover 91.08 %, Detekt, ktlint, Lint, compilación de app y pruebas instrumentadas, y los cinco gates SDD en verde. Pendiente: ejecutar `AuthFlowE2ETest` y revisar el flujo en un dispositivo.

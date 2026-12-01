@@ -59,6 +59,17 @@ class RegisterFormValidatorTest {
     }
 
     @Test
+    fun termsAcceptance_startsUnchecked_andBlocksTheForm() {
+        val initialAcceptance = RegisterFormState().acceptTerms
+
+        assertFalse(initialAcceptance)
+        assertEquals(
+            "Debes aceptar los Términos y Privacidad para continuar",
+            validateRegistrationForm(validForm.copy(acceptTerms = initialAcceptance)).generalError
+        )
+    }
+
+    @Test
     fun remainingFields_keepTheirValidation() {
         assertNotNull(validateRegistrationForm(validForm.copy(name = "Al")).nameError)
         assertNotNull(validateRegistrationForm(validForm.copy(email = "correo-invalido")).emailError)

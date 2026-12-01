@@ -1,5 +1,6 @@
 package com.example.sensus.presentation.root
 
+import com.example.sensus.presentation.auth.RegistrationDraft
 import com.example.sensus.presentation.base.ViewEffect
 import com.example.sensus.presentation.base.ViewIntent
 import com.example.sensus.presentation.base.ViewState
@@ -25,6 +26,7 @@ data class AppViewState(
     val hasCompletedSplash: Boolean = false,
     val isMerchantRegistered: Boolean = false,
     val pendingInterestsOnboarding: Boolean = false,
+    val registrationDraft: RegistrationDraft? = null,
     val activeResetToken: String? = null,
     val friendInviteSignal: Int = 0,
     val isOnline: Boolean = true,
@@ -37,6 +39,7 @@ sealed interface AppViewIntent : ViewIntent {
     data object SplashFinished : AppViewIntent
     data class LocationPermissionSet(val granted: Boolean) : AppViewIntent
     data class TermsAccepted(val accepted: Boolean) : AppViewIntent
+    data class OpenRegistrationTerms(val draft: RegistrationDraft) : AppViewIntent
     data object RegistrationCompleted : AppViewIntent
     data object InterestsOnboardingCompleted : AppViewIntent
     data object Logout : AppViewIntent

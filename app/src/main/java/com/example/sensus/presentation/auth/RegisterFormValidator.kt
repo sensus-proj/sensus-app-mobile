@@ -16,7 +16,7 @@ internal data class RegisterFormState(
     val confirmPassword: String = "",
     val isPasswordVisible: Boolean = false,
     val isConfirmPasswordVisible: Boolean = false,
-    val acceptTerms: Boolean = true
+    val acceptTerms: Boolean = false
 )
 
 @ComposeUiModel

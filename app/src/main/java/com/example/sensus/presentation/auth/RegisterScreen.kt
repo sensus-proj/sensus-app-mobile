@@ -104,40 +104,42 @@ private data class RegisterPasswordFieldSpec(
     val hint: String? = null
 )
 
+@ComposeUiModel
+data class RegisterCallbacks(
+    val onRegisterSuccess: () -> Unit = {},
+    val onNavigateToLogin: () -> Unit = {},
+    val onNavigateToTerms: (RegistrationDraft) -> Unit = {},
+    val onContinueAsGuest: () -> Unit = {}
+)
+
 @Composable
-fun RegisterScreen(
-    modifier: Modifier = Modifier,
-    onRegisterSuccess: () -> Unit,
-    onNavigateToLogin: () -> Unit,
-    onNavigateToTerms: () -> Unit,
-    onContinueAsGuest: () -> Unit = {}
-) {
+fun RegisterScreen(modifier: Modifier = Modifier, initialDraft: RegistrationDraft? = null, callbacks: RegisterCallbacks) {
     SecureScreenEffect()
     val viewModel: RegisterViewModel = hiltViewModel()
     val guestViewModel: LoginViewModel = hiltViewModel()
     val state by viewModel.viewState.collectAsState()
     val guestState by guestViewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var form by remember { mutableStateOf(RegisterFormState()) }
+    var form by remember(initialDraft) { mutableStateOf(initialDraft.toFormState()) }
     var errors by remember { mutableStateOf(RegisterValidationErrors()) }
 
     LaunchedEffect(Unit) {
         viewModel.viewEffect.collect { effect ->
             when (effect) {
-                is RegisterViewEffect.NavigateToHome -> onRegisterSuccess()
+                is RegisterViewEffect.NavigateToHome -> callbacks.onRegisterSuccess()
                 is RegisterViewEffect.ShowToast -> Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
             }
         }
     }
     LaunchedEffect(guestViewModel) {
         guestViewModel.viewEffect.collect { effect ->
-            if (effect == LoginViewEffect.NavigateToHomeAsGuest) onContinueAsGuest()
+            if (effect == LoginViewEffect.NavigateToHomeAsGuest) callbacks.onContinueAsGuest()
         }
     }
-    BackHandler { onNavigateToLogin() }
+    BackHandler { callbacks.onNavigateToLogin() }
 
-    AuthAccessScreenLayout(modifier, header = { RegisterHeader(onNavigateToLogin) }) {
-        AuthAccessSelector(isRegister = true, onSwitch = onNavigateToLogin)
+    AuthAccessScreenLayout(modifier, header = { RegisterHeader(callbacks.onNavigateToLogin) }) {
+        AuthAccessSelector(isRegister = true, onSwitch = callbacks.onNavigateToLogin)
         AuthDataFrame {
             RegisterFormFields(
                 uiState = RegisterFormProps(form, errors, guestState.errorMessage ?: state.errorMessage, state.isLoading, guestState.isGuestLoading),
@@ -146,7 +148,7 @@ fun RegisterScreen(
                         form = updated
                         errors = cleared
                     },
-                    onNavigateToTerms = onNavigateToTerms,
+                    onNavigateToTerms = { callbacks.onNavigateToTerms(form.toDraft()) },
                     onContinueAsGuest = { guestViewModel.dispatchIntent(LoginViewIntent.StartGuestSession) },
                     onSubmit = {
                         guestViewModel.dispatchIntent(LoginViewIntent.DismissError)
