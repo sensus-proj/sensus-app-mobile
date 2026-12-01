@@ -7,7 +7,7 @@
 1. **Modelo.** `domain/auth/model/` con `Session`, `Role`, `User`; inmutables y sin anotaciones de red.
 2. **Contratos.** `AuthRepository` en `domain/auth/repository/`; errores via `Result`/`AppError`.
 3. **Casos de uso.**
-   - `ValidatePasswordUseCase`: reglas puras (8+, mayuscula, minuscula, digito, simbolo).
+   - `ValidatePasswordUseCase`: reglas puras (8+, `A-Z`, `a-z`, `0-9`; simbolo opcional), implementadas en `PasswordPolicy`.
    - `LoginUseCase`: valida formato de correo, delega en repositorio, mapea 401 a `AppError.Auth`.
    - `RegisterUseCase`: valida correo, contrasena, nombre y rol; no acepta campos de documento.
 4. **Datos.** `AuthApi` (Retrofit) con `POST /api/auth/login` y `POST /api/auth/register`; DTOs con `@SerialName`; mapper DTO -> dominio.

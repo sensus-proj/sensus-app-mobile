@@ -138,7 +138,7 @@ class AuthFlowE2ETest {
         }
 
         composeTestRule.onAllNodesWithContentDescription("Mostrar contraseña").assertCountEquals(2)
-        composeTestRule.onNodeWithText("Contraseña (mínimo 6 caracteres)").performScrollTo().performTextInput("Secreta123")
+        composeTestRule.onNodeWithText("Contraseña").performScrollTo().performTextInput("Secreta123")
         composeTestRule.onNodeWithText("Confirmar contraseña").performScrollTo().performTextInput("Distinta123")
         composeTestRule.onNodeWithText("Crear Cuenta").performScrollTo().performClick()
 
@@ -146,5 +146,28 @@ class AuthFlowE2ETest {
 
         composeTestRule.onAllNodesWithContentDescription("Mostrar contraseña")[0].performClick()
         composeTestRule.onAllNodesWithContentDescription("Ocultar contraseña").assertCountEquals(1)
+    }
+
+    @Test
+    fun registerScreen_showsPasswordRequirements_andRejectsWeakPassword() {
+        composeTestRule.setContent {
+            SensusTheme {
+                RegisterScreen(
+                    onRegisterSuccess = {},
+                    onNavigateToLogin = {},
+                    onNavigateToTerms = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.")
+            .performScrollTo()
+            .assertExists()
+        composeTestRule.onNodeWithText("Contraseña").performScrollTo().performTextInput("abc123")
+        composeTestRule.onNodeWithText("Crear Cuenta").performScrollTo().performClick()
+
+        composeTestRule.onNodeWithText("La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.")
+            .performScrollTo()
+            .assertExists()
     }
 }

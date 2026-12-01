@@ -11,11 +11,15 @@ data class UserProfile(
 )
 
 object PasswordPolicy {
+    const val REQUIREMENTS_MESSAGE =
+        "La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número."
+
+    // Mismos rangos que valida el servidor: A-Z, a-z y 0-9.
     fun isValid(password: String): Boolean {
         if (password.length < MIN_PASSWORD_LENGTH) return false
-        val hasUpper = password.any { it.isUpperCase() }
-        val hasLower = password.any { it.isLowerCase() }
-        val hasDigit = password.any { it.isDigit() }
+        val hasUpper = password.any { it in 'A'..'Z' }
+        val hasLower = password.any { it in 'a'..'z' }
+        val hasDigit = password.any { it in '0'..'9' }
         return hasUpper && hasLower && hasDigit
     }
 }

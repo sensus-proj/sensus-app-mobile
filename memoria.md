@@ -1348,3 +1348,11 @@ Adoptada a partir de los proyectos de referencia del profesor (`MovilSDD`, `API_
 
 - SonarCloud marcó 1.2 % de cobertura en código nuevo (62 líneas, 61 sin cubrir): todas en `OfferExpirationPicker.kt` y `MerchantPhotoHelper.kt`, que son UI de Compose pero no tenían un sufijo excluido en `sonar.coverage.exclusions` ni en Kover.
 - La lógica de fecha límite pasó a `OfferExpirationTime.kt` (`combineExpiration` ahora es pura) con `OfferExpirationTimeTest` (4 pruebas). La UI quedó en `OfferExpirationComponents.kt` y `MerchantPhotoComponents.kt`, como en el patrón `*Components.kt` ya usado en FT-18. No se cambiaron exclusiones ni umbrales.
+
+### FT-04 — Contraseña del registro alineada con el servidor (2026-12-01)
+
+- **Causa:** `RegisterScreen` anunciaba y validaba 6 caracteres, mientras que `PasswordPolicy` y el servidor exigen 8, una mayúscula, una minúscula y un número. Además, la política contaba letras y dígitos Unicode (por ejemplo, `Ñ`) que el servidor no cuenta (E-15).
+- **Corrección:** `PasswordPolicy` es la única regla para registro y recuperación, con los rangos `A-Z`, `a-z` y `0-9`. El registro muestra los requisitos antes del envío. La validación pasó a `RegisterFormValidator.kt` para poder probarla.
+- **Spec:** RF-04-03 exigía un símbolo que ni la app ni el servidor pedían. Se concilió con el contrato del servidor: el símbolo es opcional.
+- **Regresión:** antes de la corrección fallaron 2 de 5 pruebas de `RegisterFormValidatorTest` (`abc123` era aceptada y `Ñ` contaba como mayúscula). Después pasaron las 5. `AuthFlowE2ETest` se actualizó y suma un caso; solo se compiló.
+- **Validación:** 573/573 pruebas unitarias, Kover 91.02 %, Detekt, ktlint, Lint, compilación de app y pruebas instrumentadas, y los cinco gates SDD en verde. Pendiente: ejecutar `AuthFlowE2ETest` y revisar la pantalla en un dispositivo.
