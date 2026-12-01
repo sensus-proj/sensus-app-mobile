@@ -15,8 +15,10 @@ import com.example.sensus.data.remote.api.MerchantApiService
 import com.example.sensus.data.remote.api.ProfileApiService
 import com.example.sensus.data.remote.dto.ActivateMerchantRequest
 import com.example.sensus.data.remote.dto.AuthResponse
+import com.example.sensus.data.remote.dto.ComercioDto
 import com.example.sensus.data.remote.dto.DeleteAccountRequest
 import com.example.sensus.data.remote.dto.LoginRequest
+import com.example.sensus.data.remote.dto.PagedMerchantsResponseDto
 import com.example.sensus.data.remote.dto.RegisterRequest
 import com.example.sensus.data.remote.dto.RequestPasswordResetRequest
 import com.example.sensus.data.remote.dto.ResetPasswordRequest
@@ -36,6 +38,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
@@ -50,6 +55,12 @@ private const val HTTP_CONFLICT = 409
 private const val HTTP_UNPROCESSABLE = 422
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_SERVER_ERROR = 500
+private const val NEARBY_MERCHANTS_PAGE_SIZE = 100
+private val tolerantMerchantJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+    isLenient = true
+}
 private const val OFFLINE_ERROR_MESSAGE = "Sin conexión a internet. Verifica tu red e inténtalo de nuevo."
 private val URL_LEAK_REGEX = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 
@@ -445,20 +456,27 @@ class RetrofitMerchantRepository(
 
     override suspend fun getNearbyMerchants(latitude: Double, longitude: Double, radiusMeters: Int): Result<List<MerchantProfile>> {
         val networkResult = safeNetworkCall("Error al cargar comercios cercanos.") {
-            val primary = merchantApi.getNearbyMerchants(latitude, longitude, radiusMeters)
+            val primary = merchantApi.getNearbyMerchants(latitude, longitude, radiusMeters, page = 1, pageSize = NEARBY_MERCHANTS_PAGE_SIZE)
             val resolved = if (shouldTryLegacyFallback(primary.code())) {
-                merchantApi.getNearbyComerciosFallback(latitude, longitude, radiusMeters)
+                merchantApi.getNearbyComerciosFallback(latitude, longitude, radiusMeters, page = 1, pageSize = NEARBY_MERCHANTS_PAGE_SIZE)
             } else {
                 primary
             }
             val body = resolved.body()
             when {
-                resolved.isSuccessful && body != null -> Result.Success(body.map { it.toDomain() }.filter { it.activo })
+                resolved.isSuccessful && body != null ->
+                    Result.Success(decodeNearbyMerchants(body).map { it.toDomain() }.filter { it.activo })
                 resolved.code() == HTTP_NOT_FOUND -> Result.Success(emptyList())
                 else -> mapMerchantError(resolved, default404 = "Comercios no disponibles.")
             }
         }
         return if (networkResult is Result.Failure) Result.Success(emptyList()) else networkResult
+    }
+
+    private fun decodeNearbyMerchants(body: JsonElement): List<ComercioDto> = if (body is JsonArray) {
+        tolerantMerchantJson.decodeFromJsonElement(body)
+    } else {
+        tolerantMerchantJson.decodeFromJsonElement<PagedMerchantsResponseDto>(body).items
     }
 
     private fun handleActivationSuccess(body: com.example.sensus.data.remote.dto.RegisterComercioResponseDto): MerchantProfile {

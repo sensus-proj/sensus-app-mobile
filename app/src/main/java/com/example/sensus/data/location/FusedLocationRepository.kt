@@ -20,7 +20,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
-private const val RECENT_CACHE_AGE_MS = 90_000L
+private const val RECENT_CACHE_AGE_MS = 300_000L
 private const val MAX_ACCURACY_METERS = 120f
 private const val PRIMARY_CACHE_AGE_MS = 60_000L
 private const val PRIMARY_TIMEOUT_MS = 5500L

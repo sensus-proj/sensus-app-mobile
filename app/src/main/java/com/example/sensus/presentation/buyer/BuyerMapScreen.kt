@@ -452,10 +452,12 @@ private fun BuyerMapLifecycleEffects(
 
     LaunchedEffect(Unit) {
         mapViewModel.dispatchIntent(BuyerMapViewIntent.RefreshNearby)
-        if (hasMapLocationPermission(context)) {
-            mapViewModel.dispatchIntent(BuyerMapViewIntent.LocationPermissionGranted(true))
-        } else {
+        if (!hasMapLocationPermission(context)) {
             onRequestPermission()
+        } else if (!mapState.isLocationPermissionGranted) {
+            mapViewModel.dispatchIntent(BuyerMapViewIntent.LocationPermissionGranted(true))
+        } else if (!mapState.hasRealLocation && !mapState.isLocating) {
+            mapViewModel.dispatchIntent(BuyerMapViewIntent.RefreshLocation(forceFresh = false))
         }
     }
 
@@ -481,7 +483,7 @@ private fun syncLocationOnResume(
 ) {
     if (event == Lifecycle.Event.ON_RESUME && hasMapLocationPermission(context) && !hasRealLocation) {
         uiHolder.locationNotice = null
-        mapViewModel.dispatchIntent(BuyerMapViewIntent.RefreshLocation(forceFresh = true))
+        mapViewModel.dispatchIntent(BuyerMapViewIntent.RefreshLocation(forceFresh = false))
     }
 }
 

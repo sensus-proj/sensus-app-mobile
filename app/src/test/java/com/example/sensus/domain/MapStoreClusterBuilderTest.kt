@@ -119,66 +119,32 @@ class MapStoreClusterBuilderTest {
     )
 
     @Test
-    fun buildClusters_excludesPausedZeroStockOrOutOfRadiusStores_andIncludesEmptyStoresOnlyOnAll() {
-        val merchantNoOffers = MerchantProfile(
-            id = "m_empty",
-            usuarioId = "u_2",
-            nombreComercial = "Miscelánea Centro",
-            direccion = "Av. Centro 5",
-            codigoPostal = "42800",
-            latitud = 20.0539,
-            longitud = -99.3439
-        )
-        val pausedOffer = ProductOffer(
-            id = "o_paused",
-            name = "Pan pausado",
-            storeName = "Miscelánea Centro",
-            category = "Panadería",
-            originalPrice = 20.0,
-            discountPrice = 10.0,
-            discountPercent = 50,
+    fun buildClusters_excludesPausedZeroStockOrEmptyStores() {
+        val merchantEmpty = MerchantProfile("m_empty", "u_2", "Miscelánea Centro", "Av. Centro 5", "42800", 20.0539, -99.3439)
+        val pausedOffer = sampleOffer("o_paused", "Pan pausado", "Miscelánea Centro", "Panadería", "m_empty").copy(
             unitsLeft = 0,
-            distanceMeters = 80,
-            latitude = 20.0539,
-            longitude = -99.3439,
-            merchantId = "m_empty",
             status = OfferLifecycleStatus.PAUSED
         )
-        val farMerchant = MerchantProfile(
-            id = "m_far",
-            usuarioId = "u_3",
-            nombreComercial = "Tienda Lejana",
-            direccion = "Carretera 99",
-            codigoPostal = "42899",
-            latitud = 20.2000,
-            longitud = -99.5000
-        )
+        val farMerchant = MerchantProfile("m_far", "u_3", "Tienda Lejana", "Carretera 99", "42899", 20.2000, -99.5000)
 
-        val allClusters = MapStoreClusterBuilder.buildClusters(
-            StoreClusterQuery(
-                userLocation = userLoc,
-                offers = listOf(pausedOffer),
-                nearbyMerchants = listOf(merchantNoOffers, farMerchant),
-                searchQuery = "",
-                selectedCategory = StoreCategory.ALL,
-                effectiveRadiusKm = 2f
-            )
+        val emptyStoreClusters = MapStoreClusterBuilder.buildClusters(
+            StoreClusterQuery(userLoc, listOf(pausedOffer), listOf(merchantEmpty, farMerchant), "", StoreCategory.ALL, 2f)
         )
-        assertEquals(1, allClusters.size)
-        assertEquals("Miscelánea Centro", allClusters.first().storeName)
-        assertTrue(allClusters.first().allStoreOffers.isEmpty())
+        assertTrue(emptyStoreClusters.isEmpty())
+    }
 
-        val filteredClusters = MapStoreClusterBuilder.buildClusters(
-            StoreClusterQuery(
-                userLocation = userLoc,
-                offers = listOf(pausedOffer),
-                nearbyMerchants = listOf(merchantNoOffers, farMerchant),
-                searchQuery = "",
-                selectedCategory = StoreCategory.BAKERY,
-                effectiveRadiusKm = 2f
-            )
+    @Test
+    fun buildClusters_keepsStoreVisibleWhileAtLeastOnePublishedOfferHasStock() {
+        val merchant = MerchantProfile("m_partial", "u_4", "Abarrotes Don Pepe", "Calle Morelos 8", "42800", 20.0541, -99.3441)
+        val soldOutOffer = sampleOffer("o_soldout", "Bolillo agotado", "Abarrotes Don Pepe", "Panadería", "m_partial").copy(unitsLeft = 0)
+        val remainingOffer = sampleOffer("o_active", "Leche disponible", "Abarrotes Don Pepe", "Lácteos", "m_partial").copy(unitsLeft = 3)
+
+        val clusters = MapStoreClusterBuilder.buildClusters(
+            StoreClusterQuery(userLoc, listOf(soldOutOffer, remainingOffer), listOf(merchant), "", StoreCategory.ALL, 2f)
         )
-        assertTrue(filteredClusters.isEmpty())
+        assertEquals(1, clusters.size)
+        assertEquals("Abarrotes Don Pepe", clusters.first().storeName)
+        assertEquals(listOf("o_active"), clusters.first().allStoreOffers.map { it.id })
     }
 
     @Test

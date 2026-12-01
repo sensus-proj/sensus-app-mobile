@@ -1,6 +1,9 @@
 package com.example.sensus.presentation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,94 +39,92 @@ class Ft30Ft20Ft23ComposeTest {
 
     @Test
     fun offerFeedAndInterestsPicker_renderStatesCleanly() {
+        var step by mutableIntStateOf(0)
         composeTestRule.setContent {
             SensusTheme {
-                OfferFeedContent(
-                    state = OfferFeedViewState(
-                        items = listOf(
-                            OfferFeedItem(
-                                offerId = "1",
-                                title = "Bolsa sorpresa",
-                                categoryCode = "Bakery",
-                                categoryDisplayName = "Panadería",
-                                imageUrl = null,
-                                originalPrice = 100.0,
-                                finalPrice = 50.0,
-                                stock = 4,
-                                distanceMeters = 250,
-                                expiresAtUtc = "2026-11-21",
-                                merchantId = "m1",
-                                merchantName = "La Espiga",
-                                slot = FeedSlot.RANKED
+                if (step == 0) {
+                    OfferFeedContent(
+                        state = OfferFeedViewState(
+                            items = listOf(
+                                OfferFeedItem(
+                                    offerId = "1",
+                                    title = "Bolsa sorpresa",
+                                    categoryCode = "Bakery",
+                                    categoryDisplayName = "Panadería",
+                                    imageUrl = null,
+                                    originalPrice = 100.0,
+                                    finalPrice = 50.0,
+                                    stock = 4,
+                                    distanceMeters = 250,
+                                    expiresAtUtc = "2026-11-21",
+                                    merchantId = "m1",
+                                    merchantName = "La Espiga",
+                                    slot = FeedSlot.RANKED
+                                )
                             )
-                        )
-                    ),
-                    callbacks = OfferFeedCallbacks(),
-                    onIntent = {}
-                )
+                        ),
+                        callbacks = OfferFeedCallbacks(),
+                        onIntent = {}
+                    )
+                } else {
+                    InterestsPickerContent(
+                        state = InterestsPickerViewState(availableCategories = InterestCatalog.selectableCategories, selectedCodes = listOf("Bakery")),
+                        isOnboarding = true,
+                        actions = InterestsPickerUiActions(onToggle = {}, onSave = {}, onSkipOrBack = {})
+                    )
+                }
             }
         }
         composeTestRule.onNodeWithText("Promociones para ti").assertExists()
         composeTestRule.onNodeWithText("Bolsa sorpresa").assertExists()
 
-        composeTestRule.setContent {
-            SensusTheme {
-                InterestsPickerContent(
-                    state = InterestsPickerViewState(availableCategories = InterestCatalog.selectableCategories, selectedCodes = listOf("Bakery")),
-                    isOnboarding = true,
-                    actions = InterestsPickerUiActions(onToggle = {}, onSave = {}, onSkipOrBack = {})
-                )
-            }
-        }
+        composeTestRule.runOnIdle { step = 1 }
         composeTestRule.onNodeWithText("Guardar").assertExists()
         composeTestRule.onNodeWithText("Omitir").assertExists()
     }
 
     @Test
     fun searchOffersAndSupportAndGuestBanner_renderExpectedCopyAndToggleAccordion() {
+        var step by mutableIntStateOf(0)
+        var clicked = false
         composeTestRule.setContent {
             SensusTheme {
-                SearchOffersContent(
-                    state = SearchOffersViewState(
-                        query = "Croissant",
-                        lastCompletedQuery = "Croissant",
-                        hasSearched = true,
-                        alternatives = listOf(
-                            OfferAlternativeItem("a1", "Bolillos", "Bakery", "Panadería", null, 30.0, 20.0, 2, 150, "2026-11-21", "m2", "Horno")
-                        )
-                    ),
-                    onNavigateBack = {},
-                    onIntent = {},
-                    onOfferClick = {}
-                )
+                when (step) {
+                    0 -> SearchOffersContent(
+                        state = SearchOffersViewState(
+                            query = "Croissant",
+                            lastCompletedQuery = "Croissant",
+                            hasSearched = true,
+                            alternatives = listOf(
+                                OfferAlternativeItem("a1", "Bolillos", "Bakery", "Panadería", null, 30.0, 20.0, 2, 150, "2026-11-21", "m2", "Horno")
+                            )
+                        ),
+                        onNavigateBack = {},
+                        onIntent = {},
+                        onOfferClick = {}
+                    )
+                    1 -> HelpFaqContent(
+                        items = FaqCatalog.offlineItems,
+                        callbacks = HelpFaqCallbacks(onNavigateBack = {}, onContactSupport = {}, onOpenPrivacyWeb = {}),
+                        initialExpandedId = null
+                    )
+                    2 -> GuestModeBanner(onRegisterClick = { clicked = true })
+                    else -> TermsScreen(onTermsAccepted = {})
+                }
             }
         }
         composeTestRule.onNodeWithText("No encontramos Croissant, pero te recomendamos estas ofertas similares cerca de ti").assertExists()
 
-        composeTestRule.setContent {
-            SensusTheme {
-                HelpFaqContent(
-                    items = FaqCatalog.offlineItems,
-                    callbacks = HelpFaqCallbacks(onNavigateBack = {}, onContactSupport = {}, onOpenPrivacyWeb = {}),
-                    initialExpandedId = null
-                )
-            }
-        }
+        composeTestRule.runOnIdle { step = 1 }
         val privacyQuestion = "¿Cómo usa Sensus mis intereses e interacciones en el feed?"
         composeTestRule.onNodeWithText(privacyQuestion).performClick()
         composeTestRule.onNodeWithText("180 días", substring = true).assertExists()
 
-        var clicked = false
-        composeTestRule.setContent {
-            SensusTheme {
-                GuestModeBanner(onRegisterClick = { clicked = true })
-            }
-        }
+        composeTestRule.runOnIdle { step = 2 }
         composeTestRule.onNodeWithText("Crear cuenta").performClick()
-        assertTrue(clicked)
-
-        composeTestRule.setContent {
-            SensusTheme { TermsScreen(onTermsAccepted = {}) }
+        composeTestRule.runOnIdle {
+            assertTrue(clicked)
+            step = 3
         }
         composeTestRule.onNodeWithText("Intereses y personalización del feed").assertExists()
     }

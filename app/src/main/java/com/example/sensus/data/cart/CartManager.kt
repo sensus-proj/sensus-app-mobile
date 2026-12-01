@@ -15,8 +15,8 @@ object CartManager {
     @Synchronized
     fun addToCart(offer: ProductOffer, quantity: Int = 1): AddToCartResult {
         val current = _cart.value
-        if (!current.isEmpty && current.storeName != null && !current.storeName.equals(offer.storeName, ignoreCase = true)) {
-            return AddToCartResult.StoreConflict(current.storeName, offer.storeName)
+        if (!isSameStore(current, offer)) {
+            return AddToCartResult.StoreConflict(current.storeName ?: "otra tienda", offer.storeName)
         }
 
         val existingIndex = current.items.indexOfFirst { it.offer.id == offer.id }
@@ -84,5 +84,15 @@ object CartManager {
     @Synchronized
     fun clearCart() {
         _cart.value = StoreCart()
+    }
+
+    private fun isSameStore(current: StoreCart, offer: ProductOffer): Boolean {
+        if (current.isEmpty) return true
+        val existingId = current.items.first().offer.merchantId.orEmpty().trim()
+        val incomingId = offer.merchantId.orEmpty().trim()
+        if (existingId.isNotEmpty() && incomingId.isNotEmpty()) {
+            return existingId.equals(incomingId, ignoreCase = true)
+        }
+        return current.storeName == null || current.storeName.equals(offer.storeName, ignoreCase = true)
     }
 }

@@ -1,6 +1,9 @@
 package com.example.sensus.presentation.buyer
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -61,27 +64,29 @@ class FavoritesScreenTest {
     fun emptyStateOffersExploreActionAndProductCardSupportsHeartMode() {
         var explored = 0
         var toggledHeart = 0
+        var showCard by mutableStateOf(false)
         compose.setContent {
             SensusTheme {
-                FavoritesContent(
-                    state = FavoritesViewState(),
-                    callbacks = FavoritesCallbacks(onExploreOffers = { explored++ }),
-                    onIntent = {}
-                )
+                if (!showCard) {
+                    FavoritesContent(
+                        state = FavoritesViewState(),
+                        callbacks = FavoritesCallbacks(onExploreOffers = { explored++ }),
+                        onIntent = {}
+                    )
+                } else {
+                    FavoriteProductOfferCard(
+                        offer = sampleOffer,
+                        isFavorite = false,
+                        onClick = {},
+                        onFavoriteClick = { toggledHeart++ }
+                    )
+                }
             }
         }
         compose.onNodeWithText(compose.activity.getString(R.string.favorites_explore)).performClick()
-        compose.runOnIdle { assertEquals(1, explored) }
-
-        compose.setContent {
-            SensusTheme {
-                FavoriteProductOfferCard(
-                    offer = sampleOffer,
-                    isFavorite = false,
-                    onClick = {},
-                    onFavoriteClick = { toggledHeart++ }
-                )
-            }
+        compose.runOnIdle {
+            assertEquals(1, explored)
+            showCard = true
         }
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.favorites_add_cd)).performClick()
         compose.runOnIdle { assertEquals(1, toggledHeart) }

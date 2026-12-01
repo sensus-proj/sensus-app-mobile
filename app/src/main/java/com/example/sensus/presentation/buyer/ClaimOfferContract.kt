@@ -36,6 +36,7 @@ sealed interface ClaimOfferViewIntent : ViewIntent {
     data class Submit(val value: String, val items: List<CartItem> = emptyList()) : ClaimOfferViewIntent
     data class RefreshStatus(val claimId: String) : ClaimOfferViewIntent
     data class Cancel(val claimId: String) : ClaimOfferViewIntent
+    data class ClearStaleClaim(val clearConfirmedCache: Boolean = false) : ClaimOfferViewIntent
 }
 
 sealed interface ClaimOfferViewEffect : ViewEffect {

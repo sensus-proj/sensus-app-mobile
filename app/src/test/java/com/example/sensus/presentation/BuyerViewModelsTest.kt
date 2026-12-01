@@ -3,6 +3,7 @@ package com.example.sensus.presentation
 import app.cash.turbine.test
 import com.example.sensus.common.AppError
 import com.example.sensus.common.Result
+import com.example.sensus.domain.model.AddToCartResult
 import com.example.sensus.domain.model.AiConversation
 import com.example.sensus.domain.model.MapLayer
 import com.example.sensus.domain.model.MerchantProfile
@@ -411,14 +412,30 @@ class BuyerViewModelsTest {
         val cartRepo = mockk<CartRepository>(relaxed = true)
         val cartFlow = MutableStateFlow(StoreCart())
         coEvery { cartRepo.cart } returns cartFlow
+        coEvery { cartRepo.addToCart(any(), any()) } returnsMany listOf(
+            AddToCartResult.Success,
+            AddToCartResult.StoreConflict("Store", "Other Store")
+        )
 
         val offer = ProductOffer("1", "Offer 1", "Store", "Abarrotes", 10.0, 5.0, 50, 5, 200)
+        val other = ProductOffer("2", "Offer 2", "Other Store", "Abarrotes", 10.0, 5.0, 50, 5, 200, merchantId = "m-2")
 
         val vm = CartViewModel(cartRepo, com.example.sensus.domain.usecase.PrepareCartClaimUseCase())
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.dispatchIntent(CartViewIntent.AddOffer(offer, 2))
+        vm.viewEffect.test {
+            vm.dispatchIntent(CartViewIntent.AddOffer(offer, 2))
+            assertEquals(com.example.sensus.presentation.buyer.CartViewEffect.Added(offer, 2), awaitItem())
+
+            vm.dispatchIntent(CartViewIntent.AddOffer(other, 1))
+            val conflict = awaitItem() as com.example.sensus.presentation.buyer.CartViewEffect.StoreConflict
+            assertEquals("Other Store", conflict.conflict.newStoreName)
+
+            vm.dispatchIntent(CartViewIntent.ReplaceWithOffer(other, 1))
+            assertEquals(com.example.sensus.presentation.buyer.CartViewEffect.Added(other, 1), awaitItem())
+        }
         coVerify { cartRepo.addToCart(offer, 2) }
+        coVerify { cartRepo.replaceCart(other, 1) }
 
         vm.dispatchIntent(CartViewIntent.UpdateQuantity("1", 3))
         coVerify { cartRepo.updateQuantity("1", 3) }
