@@ -21,6 +21,7 @@
     <string name="auth_sign_in_tab">Iniciar sesión</string>
     <string name="auth_create_account_tab">Crear cuenta</string>
     <string name="auth_back">Volver</string>
+    <string name="auth_password_requirements">Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.</string>
     <string name="auth_register_title">Crea tu Cuenta</string>
     <string name="auth_register_description">Únete para descubrir ofertas exclusivas en tu zona</string>
 </resources>

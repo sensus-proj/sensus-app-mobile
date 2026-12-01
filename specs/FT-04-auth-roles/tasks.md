@@ -46,3 +46,9 @@
 - [x] T04.27 Actualizar `docs/endpoints-internos.md` con los dos endpoints — verif: revision humana
 - [x] T04.28 Actualizar `Memoria.md` §6 y `CHECKLIST_PR.md` — verif: revision humana
 - [x] T04.29 Tag `v1.7.0-ft04` — verif: revision humana
+
+## Fase F — Corrección de la contraseña en el registro (2026-12-01)
+
+- [x] T04.30 Alinear el texto y la validación del registro con el servidor (RF-04-03), con pruebas de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`
+- [x] T04.31 Iniciar sin marcar la aceptación de Términos y Privacidad (RF-04-09), con prueba de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`
+- [x] T04.32 Volver al registro después de revisar los términos, sin guardar contraseñas ni registrar la aceptación antes de crear la cuenta (RF-04-10), con pruebas de regresión — verif: `testDebugUnitTest`, `compileDebugAndroidTestSources`

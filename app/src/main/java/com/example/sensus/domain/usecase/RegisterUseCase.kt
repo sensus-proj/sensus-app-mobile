@@ -21,8 +21,7 @@ class RegisterUseCase(private val authRepository: AuthRepository) {
                 "El nombre contiene lenguaje ofensivo o inapropiado."
             trimmedCorreo.isBlank() || !trimmedCorreo.contains("@") ->
                 "Ingresa un correo electrónico válido."
-            !PasswordPolicy.isValid(password) ->
-                "La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número."
+            !PasswordPolicy.isValid(password) -> PasswordPolicy.REQUIREMENTS_MESSAGE
             else -> null
         }
         return if (validationMessage != null) {

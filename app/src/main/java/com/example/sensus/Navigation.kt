@@ -26,6 +26,7 @@ import com.example.sensus.presentation.auth.LoginCallbacks
 import com.example.sensus.presentation.auth.LoginScreen
 import com.example.sensus.presentation.auth.OnboardingLocationScreen
 import com.example.sensus.presentation.auth.OtpVerificationScreen
+import com.example.sensus.presentation.auth.RegisterCallbacks
 import com.example.sensus.presentation.auth.RegisterScreen
 import com.example.sensus.presentation.auth.TermsScreen
 import com.example.sensus.presentation.buyer.InterestsPickerCallbacks
@@ -167,16 +168,19 @@ private fun EntryProviderScope<NavKey>.registerAuthEntries(
     }
     entry<SensusRoute.Register> {
         RegisterScreen(
-            onRegisterSuccess = {
-                onSetPreviousTermsScreen(AppScreen.REGISTER)
-                onIntent(AppViewIntent.RegistrationCompleted)
-            },
-            onNavigateToLogin = { onIntent(AppViewIntent.NavigateTo(AppScreen.LOGIN)) },
-            onContinueAsGuest = { onIntent(AppViewIntent.NavigateTo(AppScreen.MAIN)) },
-            onNavigateToTerms = {
-                onSetPreviousTermsScreen(AppScreen.REGISTER)
-                onIntent(AppViewIntent.NavigateTo(AppScreen.TERMS))
-            }
+            initialDraft = appState.registrationDraft,
+            callbacks = RegisterCallbacks(
+                onRegisterSuccess = {
+                    onSetPreviousTermsScreen(AppScreen.REGISTER)
+                    onIntent(AppViewIntent.RegistrationCompleted)
+                },
+                onNavigateToLogin = { onIntent(AppViewIntent.NavigateTo(AppScreen.LOGIN)) },
+                onContinueAsGuest = { onIntent(AppViewIntent.NavigateTo(AppScreen.MAIN)) },
+                onNavigateToTerms = { draft ->
+                    onSetPreviousTermsScreen(AppScreen.REGISTER)
+                    onIntent(AppViewIntent.OpenRegistrationTerms(draft))
+                }
+            )
         )
     }
 }

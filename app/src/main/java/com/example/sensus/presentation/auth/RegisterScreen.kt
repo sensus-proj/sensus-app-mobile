@@ -61,38 +61,9 @@ import com.example.sensus.theme.SensusTextSecondary
 import com.example.sensus.theme.SensusVioletInk
 import com.example.sensus.theme.sensusOutlinedTextFieldColors
 
-private const val MIN_NAME_LENGTH = 3
 private const val MAX_NAME_LENGTH = 50
 private const val MAX_EMAIL_LENGTH = 60
-private const val PHONE_DIGIT_LENGTH = 10
-private const val MIN_PASSWORD_LENGTH = 6
 private const val MAX_PASSWORD_LENGTH = 30
-private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
-
-@ComposeUiModel
-private data class RegisterFormState(
-    val name: String = "",
-    val email: String = "",
-    val phone: String = "",
-    val password: String = "",
-    val confirmPassword: String = "",
-    val isPasswordVisible: Boolean = false,
-    val isConfirmPasswordVisible: Boolean = false,
-    val acceptTerms: Boolean = true
-)
-
-@ComposeUiModel
-private data class RegisterValidationErrors(
-    val nameError: String? = null,
-    val emailError: String? = null,
-    val phoneError: String? = null,
-    val passwordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val generalError: String? = null
-) {
-    val hasErrors: Boolean
-        get() = listOf(nameError, emailError, phoneError, passwordError, confirmPasswordError, generalError).any { it != null }
-}
 
 @ComposeUiModel
 private data class RegisterFormProps(
@@ -119,7 +90,8 @@ private data class RegisterFieldSpec(
     val error: String?,
     val keyboardOptions: KeyboardOptions,
     val visualTransformation: VisualTransformation = VisualTransformation.None,
-    val trailingIcon: (@Composable () -> Unit)? = null
+    val trailingIcon: (@Composable () -> Unit)? = null,
+    val hint: String? = null
 )
 
 @ComposeUiModel
@@ -128,43 +100,46 @@ private data class RegisterPasswordFieldSpec(
     val label: String,
     val error: String?,
     val isVisible: Boolean,
-    val imeAction: ImeAction
+    val imeAction: ImeAction,
+    val hint: String? = null
+)
+
+@ComposeUiModel
+data class RegisterCallbacks(
+    val onRegisterSuccess: () -> Unit = {},
+    val onNavigateToLogin: () -> Unit = {},
+    val onNavigateToTerms: (RegistrationDraft) -> Unit = {},
+    val onContinueAsGuest: () -> Unit = {}
 )
 
 @Composable
-fun RegisterScreen(
-    modifier: Modifier = Modifier,
-    onRegisterSuccess: () -> Unit,
-    onNavigateToLogin: () -> Unit,
-    onNavigateToTerms: () -> Unit,
-    onContinueAsGuest: () -> Unit = {}
-) {
+fun RegisterScreen(modifier: Modifier = Modifier, initialDraft: RegistrationDraft? = null, callbacks: RegisterCallbacks) {
     SecureScreenEffect()
     val viewModel: RegisterViewModel = hiltViewModel()
     val guestViewModel: LoginViewModel = hiltViewModel()
     val state by viewModel.viewState.collectAsState()
     val guestState by guestViewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var form by remember { mutableStateOf(RegisterFormState()) }
+    var form by remember(initialDraft) { mutableStateOf(initialDraft.toFormState()) }
     var errors by remember { mutableStateOf(RegisterValidationErrors()) }
 
     LaunchedEffect(Unit) {
         viewModel.viewEffect.collect { effect ->
             when (effect) {
-                is RegisterViewEffect.NavigateToHome -> onRegisterSuccess()
+                is RegisterViewEffect.NavigateToHome -> callbacks.onRegisterSuccess()
                 is RegisterViewEffect.ShowToast -> Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
             }
         }
     }
     LaunchedEffect(guestViewModel) {
         guestViewModel.viewEffect.collect { effect ->
-            if (effect == LoginViewEffect.NavigateToHomeAsGuest) onContinueAsGuest()
+            if (effect == LoginViewEffect.NavigateToHomeAsGuest) callbacks.onContinueAsGuest()
         }
     }
-    BackHandler { onNavigateToLogin() }
+    BackHandler { callbacks.onNavigateToLogin() }
 
-    AuthAccessScreenLayout(modifier, header = { RegisterHeader(onNavigateToLogin) }) {
-        AuthAccessSelector(isRegister = true, onSwitch = onNavigateToLogin)
+    AuthAccessScreenLayout(modifier, header = { RegisterHeader(callbacks.onNavigateToLogin) }) {
+        AuthAccessSelector(isRegister = true, onSwitch = callbacks.onNavigateToLogin)
         AuthDataFrame {
             RegisterFormFields(
                 uiState = RegisterFormProps(form, errors, guestState.errorMessage ?: state.errorMessage, state.isLoading, guestState.isGuestLoading),
@@ -173,7 +148,7 @@ fun RegisterScreen(
                         form = updated
                         errors = cleared
                     },
-                    onNavigateToTerms = onNavigateToTerms,
+                    onNavigateToTerms = { callbacks.onNavigateToTerms(form.toDraft()) },
                     onContinueAsGuest = { guestViewModel.dispatchIntent(LoginViewIntent.StartGuestSession) },
                     onSubmit = {
                         guestViewModel.dispatchIntent(LoginViewIntent.DismissError)
@@ -283,10 +258,11 @@ private fun RegisterSecurityFields(
     RegisterPasswordField(
         spec = RegisterPasswordFieldSpec(
             value = form.password,
-            label = "Contraseña (mínimo 6 caracteres)",
+            label = stringResource(R.string.login_password),
             error = errors.passwordError,
             isVisible = form.isPasswordVisible,
-            imeAction = ImeAction.Next
+            imeAction = ImeAction.Next,
+            hint = stringResource(R.string.auth_password_requirements)
         ),
         onValueChange = { input ->
             if (input.length <= MAX_PASSWORD_LENGTH) {
@@ -330,7 +306,8 @@ private fun RegisterPasswordField(spec: RegisterPasswordFieldSpec, onValueChange
                         tint = SensusTextMuted
                     )
                 }
-            }
+            },
+            hint = spec.hint
         ),
         onValueChange = onValueChange
     )
@@ -353,8 +330,13 @@ private fun RegisterValidatedField(spec: RegisterFieldSpec, onValueChange: (Stri
             colors = sensusOutlinedTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
-        spec.error?.let { err ->
-            Text(text = err, color = SensusRed, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+        (spec.error ?: spec.hint)?.let { message ->
+            Text(
+                text = message,
+                color = if (spec.error != null) SensusRed else SensusTextSecondary,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+            )
         }
     }
 }
@@ -387,23 +369,6 @@ private fun RegisterSubmitButton(enabled: Boolean, onSubmit: () -> Unit) {
         Text(text = "Crear Cuenta", style = MaterialTheme.typography.labelLarge, color = Color.White)
     }
 }
-
-private fun validateRegistrationForm(form: RegisterFormState): RegisterValidationErrors = RegisterValidationErrors(
-    nameError = if (form.name.trim().length < MIN_NAME_LENGTH) "Ingresa tu nombre completo (mínimo 3 letras)" else null,
-    emailError = if (!EMAIL_REGEX.matches(form.email.trim())) "Ingresa un correo electrónico válido (ej. usuario@correo.com)" else null,
-    phoneError = if (form.phone.filter(Char::isDigit).length != PHONE_DIGIT_LENGTH) {
-        "El número celular debe tener exactamente 10 dígitos"
-    } else {
-        null
-    },
-    passwordError = if (form.password.length < MIN_PASSWORD_LENGTH) "La contraseña debe tener al menos 6 caracteres" else null,
-    confirmPasswordError = when {
-        form.confirmPassword.isEmpty() -> "Confirma tu contraseña"
-        form.confirmPassword != form.password -> "Las contraseñas no coinciden"
-        else -> null
-    },
-    generalError = if (!form.acceptTerms) "Debes aceptar los Términos y Privacidad para continuar" else null
-)
 
 private fun submitRegistration(viewModel: RegisterViewModel, form: RegisterFormState) {
     viewModel.dispatchIntent(RegisterViewIntent.NameChanged(form.name.trim()))

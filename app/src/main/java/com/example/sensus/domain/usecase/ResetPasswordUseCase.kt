@@ -11,9 +11,7 @@ class ResetPasswordUseCase(private val authRepository: AuthRepository) {
             return Result.Failure(AppError.Validation("El token de restablecimiento es inválido o ha expirado."))
         }
         if (!PasswordPolicy.isValid(newPassword)) {
-            return Result.Failure(
-                AppError.Validation("La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.")
-            )
+            return Result.Failure(AppError.Validation(PasswordPolicy.REQUIREMENTS_MESSAGE))
         }
         return authRepository.resetPassword(token, newPassword)
     }
