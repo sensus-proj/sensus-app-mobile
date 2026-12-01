@@ -63,19 +63,17 @@ fun ProductDetailScreen(
     val savedState by savedInterestsViewModel.viewState.collectAsStateWithLifecycle()
     val friendsState by friendsViewModel.viewState.collectAsStateWithLifecycle()
     var showShareSheet by remember(offer.id) { mutableStateOf(false) }
+    var showAddedNotice by remember(offer.id) { mutableStateOf(false) }
+    var pendingStoreConflict by remember(offer.id) { mutableStateOf<CartViewEffect.StoreConflict?>(null) }
 
-    ProductDetailEffects(
-        offer = offer,
-        refreshSignal = callbacks.refreshSignal,
-        viewModel = viewModel,
-        onRequireAuth = callbacks.onRequireAuth
-    )
+    ProductDetailEffects(offer, callbacks.refreshSignal, viewModel, callbacks.onRequireAuth)
     FavoritesEffectHandler(favoritesViewModel = favoritesViewModel, onRequireAuth = callbacks.onRequireAuth)
     SavedInterestsEffectHandler(savedViewModel = savedInterestsViewModel, onRequireAuth = callbacks.onRequireAuth)
-    ShareOfferEffectsHandler(
-        friendsViewModel = friendsViewModel,
-        onShared = { showShareSheet = false },
-        onRequireAuth = callbacks.onRequireAuth
+    ShareOfferEffectsHandler(friendsViewModel, onShared = { showShareSheet = false }, onRequireAuth = callbacks.onRequireAuth)
+    ProductDetailCartEffects(
+        cartViewModel = cartViewModel,
+        onAdded = { showAddedNotice = true },
+        onStoreConflict = { pendingStoreConflict = it }
     )
 
     ProductDetailContent(
@@ -89,48 +87,83 @@ fun ProductDetailScreen(
             onToggleSaved = { target -> favoritesViewModel.dispatchIntent(FavoritesViewIntent.ToggleFavorite(target)) },
             isPinned = offer.id in savedState.savedOfferIds,
             onTogglePinned = { target -> savedInterestsViewModel.dispatchIntent(SavedInterestsViewIntent.ToggleOffer(target)) },
-            onShareOffer = {
-                if (friendsState.isGuest) {
-                    callbacks.onRequireAuth()
-                } else {
-                    showShareSheet = true
-                }
-            }
+            onShareOffer = { if (friendsState.isGuest) callbacks.onRequireAuth() else showShareSheet = true },
+            showAddedNotice = showAddedNotice
         ),
         modifier = modifier
     )
 
-    ProductDetailShareDialog(
-        show = showShareSheet,
-        offer = state.details?.offer ?: offer,
-        friendsState = friendsState,
+    ProductDetailDialogsHost(
+        dialogState = ProductDetailDialogState(
+            showShare = showShareSheet,
+            shareOffer = state.details?.offer ?: offer,
+            friendsState = friendsState,
+            conflictEffect = pendingStoreConflict
+        ),
         friendsViewModel = friendsViewModel,
-        onDismiss = { showShareSheet = false }
+        onDismissShare = { showShareSheet = false },
+        onDismissConflict = { pendingStoreConflict = null },
+        onConfirmConflict = { conflict ->
+            pendingStoreConflict = null
+            cartViewModel.dispatchIntent(CartViewIntent.ReplaceWithOffer(conflict.offer, conflict.quantity))
+        }
     )
 }
 
+private data class ProductDetailDialogState(
+    val showShare: Boolean,
+    val shareOffer: ProductOffer,
+    val friendsState: FriendsViewState,
+    val conflictEffect: CartViewEffect.StoreConflict?
+)
+
 @Composable
-private fun ProductDetailShareDialog(
-    show: Boolean,
-    offer: ProductOffer,
-    friendsState: FriendsViewState,
-    friendsViewModel: FriendsViewModel,
-    onDismiss: () -> Unit
-) {
-    if (!show) return
-    ShareOfferToFriendsDialog(
-        offer = offer,
-        friends = friendsState.friends,
-        isSharing = friendsState.isSharingOffer,
-        actions = ShareOfferDialogActions(
-            onRefreshFriends = { friendsViewModel.dispatchIntent(FriendsViewIntent.Refresh) },
-            onDismiss = onDismiss,
-            onSendToFriends = { recipientIds ->
-                onDismiss()
-                friendsViewModel.dispatchIntent(FriendsViewIntent.ShareOffer(offer.id, recipientIds))
+private fun ProductDetailCartEffects(cartViewModel: CartViewModel, onAdded: () -> Unit, onStoreConflict: (CartViewEffect.StoreConflict) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(cartViewModel) {
+        cartViewModel.viewEffect.collect { effect ->
+            when (effect) {
+                is CartViewEffect.Added -> {
+                    onAdded()
+                    Toast.makeText(context, context.getString(R.string.detail_added_to_cart), Toast.LENGTH_SHORT).show()
+                }
+                is CartViewEffect.StoreConflict -> onStoreConflict(effect)
+                is CartViewEffect.OpenClaim -> Unit
             }
+        }
+    }
+}
+
+@Composable
+private fun ProductDetailDialogsHost(
+    dialogState: ProductDetailDialogState,
+    friendsViewModel: FriendsViewModel,
+    onDismissShare: () -> Unit,
+    onDismissConflict: () -> Unit,
+    onConfirmConflict: (CartViewEffect.StoreConflict) -> Unit
+) {
+    if (dialogState.showShare) {
+        ShareOfferToFriendsDialog(
+            offer = dialogState.shareOffer,
+            friends = dialogState.friendsState.friends,
+            isSharing = dialogState.friendsState.isSharingOffer,
+            actions = ShareOfferDialogActions(
+                onRefreshFriends = { friendsViewModel.dispatchIntent(FriendsViewIntent.Refresh) },
+                onDismiss = onDismissShare,
+                onSendToFriends = { recipientIds ->
+                    onDismissShare()
+                    friendsViewModel.dispatchIntent(FriendsViewIntent.ShareOffer(dialogState.shareOffer.id, recipientIds))
+                }
+            )
         )
-    )
+    }
+    dialogState.conflictEffect?.let { conflict ->
+        StoreConflictAlertDialog(
+            conflict = conflict.conflict,
+            onConfirmReplace = { onConfirmConflict(conflict) },
+            onDismiss = onDismissConflict
+        )
+    }
 }
 
 @Composable
@@ -172,12 +205,10 @@ internal fun ProductDetailContent(offer: ProductOffer, state: ProductDetailViewS
         merchantProfile = detailOffer.merchantProfile ?: offer.merchantProfile?.takeIf { it.id == detailOffer.merchantId }
     ) ?: offer.copy(isVerified = false, rating = 0.0, reviewCount = 0)
     val canClaim = state.details?.canClaim(System.currentTimeMillis()) == true
-    val context = LocalContext.current
-    var showAddedNotice by remember(offer.id) { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize().background(SensusBackground)) {
         ProductDetailScrollSection(
             offer = current,
-            showAddedNotice = showAddedNotice,
+            showAddedNotice = actions.showAddedNotice,
             state = state,
             actions = actions,
             modifier = Modifier.weight(1f)
@@ -190,19 +221,18 @@ internal fun ProductDetailContent(offer: ProductOffer, state: ProductDetailViewS
                 onAddToCart = {
                     if (state.details?.canClaim(System.currentTimeMillis()) == true) {
                         actions.onAddToCart(current, state.quantity)
-                        showAddedNotice = true
-                        Toast.makeText(context, context.getString(R.string.detail_added_to_cart), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onApartarDirect = {
                     if (state.details?.hasActiveClaim == true) {
                         actions.navigation.onViewActiveClaim(current)
                     } else if (state.details?.canClaim(System.currentTimeMillis()) == true) {
-                        actions.navigation.onApartarDirect(current, 1)
+                        actions.navigation.onApartarDirect(current, state.quantity)
                     }
                 },
                 hasActiveClaim = state.details?.hasActiveClaim == true,
-                allowAddToCart = actions.navigation.allowAddToCart
+                allowAddToCart = actions.navigation.allowAddToCart,
+                quantity = state.quantity
             )
         )
         if (state.showReportDialog) {
@@ -386,5 +416,6 @@ internal data class ProductDetailActions(
     val onToggleSaved: (ProductOffer) -> Unit = {},
     val isPinned: Boolean = false,
     val onTogglePinned: (ProductOffer) -> Unit = {},
-    val onShareOffer: () -> Unit = {}
+    val onShareOffer: () -> Unit = {},
+    val showAddedNotice: Boolean = false
 )

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.example.sensus.common.AppError
 import com.example.sensus.domain.model.ClaimRedemption
@@ -70,7 +71,7 @@ class ClaimsScreensTest {
         }
         compose.onNodeWithText("backend-code").assertExists()
         compose.onNodeWithText("Vence: 1970-01-01T00:00:01Z").assertExists()
-        compose.onNodeWithText("Abrir en GPS / Cómo llegar").performClick()
+        compose.onNodeWithText("Abrir en GPS / Cómo llegar").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, routes) }
         compose.onNodeWithContentDescription("Código QR del apartado confirmado por el servidor").assertExists()
         compose.onNodeWithText("Confirmar apartado de una unidad").assertDoesNotExist()
@@ -79,12 +80,25 @@ class ClaimsScreensTest {
     @Test
     fun merchantCapturesLiteralCodeWithoutLocalSuccess() {
         val intents = mutableListOf<MerchantSalesViewIntent>()
+        val salesState = mutableStateOf(MerchantSalesViewState())
         compose.setContent {
-            MaterialTheme { MerchantSalesContent(MerchantSalesViewState(), { intents.add(it) }) }
+            MaterialTheme {
+                MerchantSalesContent(
+                    salesState.value,
+                    { intent ->
+                        intents.add(intent)
+                        if (intent is MerchantSalesViewIntent.Edit) {
+                            salesState.value = salesState.value.copy(input = intent.value)
+                        }
+                    }
+                )
+            }
         }
+        compose.onNodeWithText("Validar y canjear").assertIsNotEnabled()
         compose.onNodeWithText("Código del cliente").performTextInput("Ab.signed")
         compose.runOnIdle { assertEquals(MerchantSalesViewIntent.Edit("Ab.signed"), intents.last()) }
-        compose.onNodeWithText("Validar y canjear").assertIsNotEnabled()
+        compose.onNodeWithText("Validar y canjear").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(MerchantSalesViewIntent.Submit("Ab.signed"), intents.last()) }
         compose.onNodeWithText("Canje confirmado por el servidor", substring = true).assertDoesNotExist()
     }
 

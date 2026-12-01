@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,6 +62,7 @@ import com.example.sensus.theme.SensusTheme
 private const val PREFETCH_DISTANCE = 5
 private const val EXPANDED_RADIUS_KM = 25
 private const val BOTTOM_NAV_CLEARANCE_DP = 110
+private const val FEED_CART_PILL_BOTTOM_DP = 108
 private const val PREVIEW_ORIG_PRICE_A = 120.0
 private const val PREVIEW_FINAL_PRICE_A = 59.0
 private const val PREVIEW_STOCK_A = 4
@@ -73,15 +76,26 @@ data class OfferFeedCallbacks(
     val isGuest: Boolean = false,
     val onProductClick: (ProductOffer) -> Unit = {},
     val onOpenInterests: () -> Unit = {},
-    val onRequireAuth: () -> Unit = {}
+    val onRequireAuth: () -> Unit = {},
+    val onOpenCart: (() -> Unit)? = null
 )
 
 @Composable
-fun OfferFeedScreen(callbacks: OfferFeedCallbacks, modifier: Modifier = Modifier, viewModel: OfferFeedViewModel = hiltViewModel()) {
+fun OfferFeedScreen(
+    callbacks: OfferFeedCallbacks,
+    modifier: Modifier = Modifier,
+    viewModel: OfferFeedViewModel = hiltViewModel(),
+    cartViewModel: CartViewModel = hiltViewModel(),
+    refreshSignal: Int = 0
+) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
+    val cartState by cartViewModel.viewState.collectAsStateWithLifecycle()
 
     LaunchedEffect(callbacks.isGuest) {
         viewModel.dispatchIntent(OfferFeedViewIntent.LoadInitial)
+    }
+    LaunchedEffect(refreshSignal) {
+        if (refreshSignal > 0) viewModel.dispatchIntent(OfferFeedViewIntent.Refresh)
     }
 
     LaunchedEffect(viewModel) {
@@ -97,7 +111,8 @@ fun OfferFeedScreen(callbacks: OfferFeedCallbacks, modifier: Modifier = Modifier
         state = state,
         callbacks = callbacks,
         onIntent = viewModel::dispatchIntent,
-        modifier = modifier
+        modifier = modifier,
+        cartItemCount = cartState.storeCart.totalItemsCount
     )
 }
 
@@ -107,45 +122,63 @@ internal fun OfferFeedContent(
     state: OfferFeedViewState,
     callbacks: OfferFeedCallbacks,
     onIntent: (OfferFeedViewIntent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cartItemCount: Int = 0
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(SensusBackground)
-            .statusBarsPadding()
-    ) {
-        OfferFeedHeader(onOpenInterests = { onIntent(OfferFeedViewIntent.OpenInterestsPicker) })
+    Box(modifier = modifier.fillMaxSize().background(SensusBackground)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            OfferFeedHeader(onOpenInterests = { onIntent(OfferFeedViewIntent.OpenInterestsPicker) })
 
-        if (state.isOfflineCached) {
-            OfflineBanner(onRetry = { onIntent(OfferFeedViewIntent.Refresh) })
-        }
-
-        when {
-            callbacks.isGuest || state.isGuestBlocked -> OfferFeedGuestLocked(onRequireAuth = callbacks.onRequireAuth)
-            state.isLoading -> OfferFeedLoadingState()
-            state.errorMessage != null && state.items.isEmpty() -> OfferFeedErrorState(
-                message = state.errorMessage,
-                onRetry = { onIntent(OfferFeedViewIntent.Refresh) }
-            )
-            state.items.isEmpty() -> OfferFeedEmptyState(
-                hasUserInterests = state.hasUserInterests,
-                onChooseInterests = { onIntent(OfferFeedViewIntent.OpenInterestsPicker) },
-                onExpandRadius = { onIntent(OfferFeedViewIntent.ExpandRadius(EXPANDED_RADIUS_KM)) }
-            )
-            else -> PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = { onIntent(OfferFeedViewIntent.Refresh) },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            ) {
-                OfferFeedList(
-                    items = state.items,
-                    canLoadMore = state.canLoadMore,
-                    isLoadingMore = state.isLoadingMore,
-                    onLoadNextPage = { onIntent(OfferFeedViewIntent.LoadNextPage) },
-                    onProductClick = callbacks.onProductClick
-                )
+            if (state.isOfflineCached) {
+                OfflineBanner(onRetry = { onIntent(OfferFeedViewIntent.Refresh) })
             }
+
+            OfferFeedBody(state = state, callbacks = callbacks, onIntent = onIntent)
+        }
+        if (cartItemCount > 0 && callbacks.onOpenCart != null) {
+            FloatingMapCartPill(
+                itemCount = cartItemCount,
+                onClick = callbacks.onOpenCart,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = FEED_CART_PILL_BOTTOM_DP.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColumnScope.OfferFeedBody(state: OfferFeedViewState, callbacks: OfferFeedCallbacks, onIntent: (OfferFeedViewIntent) -> Unit) {
+    when {
+        callbacks.isGuest || state.isGuestBlocked -> OfferFeedGuestLocked(onRequireAuth = callbacks.onRequireAuth)
+        state.isLoading -> OfferFeedLoadingState()
+        state.errorMessage != null && state.items.isEmpty() -> OfferFeedErrorState(
+            message = state.errorMessage,
+            onRetry = { onIntent(OfferFeedViewIntent.Refresh) }
+        )
+        state.items.isEmpty() -> OfferFeedEmptyState(
+            hasUserInterests = state.hasUserInterests,
+            onChooseInterests = { onIntent(OfferFeedViewIntent.OpenInterestsPicker) },
+            onExpandRadius = { onIntent(OfferFeedViewIntent.ExpandRadius(EXPANDED_RADIUS_KM)) }
+        )
+        else -> PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onIntent(OfferFeedViewIntent.Refresh) },
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
+            OfferFeedList(
+                items = state.items,
+                canLoadMore = state.canLoadMore,
+                isLoadingMore = state.isLoadingMore,
+                onLoadNextPage = { onIntent(OfferFeedViewIntent.LoadNextPage) },
+                onProductClick = callbacks.onProductClick
+            )
         }
     }
 }

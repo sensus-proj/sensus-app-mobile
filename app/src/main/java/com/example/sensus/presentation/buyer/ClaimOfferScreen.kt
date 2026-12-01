@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,8 +72,16 @@ fun ClaimOfferScreen(
 private fun ClaimOfferScreenEffects(offerId: String, effectiveItems: List<CartItem>, actions: ClaimsScreenActions, viewModel: ClaimOfferViewModel) {
     val confirmedCallback by rememberUpdatedState(actions.onClaimConfirmed)
     val cancelledCallback by rememberUpdatedState(actions.onClaimCancelled)
-    LaunchedEffect(offerId, effectiveItems, actions.expectExisting, viewModel) {
+    LaunchedEffect(actions.claimCacheVersion, viewModel) {
+        if (actions.claimCacheVersion > 0) {
+            viewModel.processIntent(ClaimOfferViewIntent.ClearStaleClaim(clearConfirmedCache = true))
+        }
+    }
+    LaunchedEffect(offerId, effectiveItems, actions.expectExisting, actions.claimCacheVersion, viewModel) {
         viewModel.processIntent(ClaimOfferViewIntent.Initialize(offerId, actions.expectExisting, effectiveItems))
+    }
+    DisposableEffect(offerId, viewModel) {
+        onDispose { viewModel.processIntent(ClaimOfferViewIntent.ClearStaleClaim(clearConfirmedCache = false)) }
     }
     LaunchedEffect(offerId, viewModel, "confirmation") {
         viewModel.viewEffect.collect { effect ->

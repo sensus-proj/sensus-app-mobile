@@ -111,6 +111,15 @@ data class ReplyStoreReviewRequest(
 )
 
 @Serializable
+data class PagedMerchantsResponseDto(
+    val items: List<ComercioDto> = emptyList(),
+    val totalCount: Int = 0,
+    val page: Int? = null,
+    val pageNumber: Int? = null,
+    val pageSize: Int = 20
+)
+
+@Serializable
 data class RegisterComercioResponseDto(
     val mensaje: String = "",
     val comercioId: String = "",

@@ -3,6 +3,9 @@ package com.example.sensus.presentation.components.states
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -85,24 +88,17 @@ class FT22TransversalUxComposeTest {
 
     @Test
     fun shimmerPlaceholders_renderCleanlyInDarkAndLightTheme() {
+        var darkTheme by mutableStateOf(true)
         composeTestRule.setContent {
-            SensusTheme(darkTheme = true) {
+            SensusTheme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    ShimmerOfferList()
+                    if (darkTheme) ShimmerOfferList() else ShimmerFeedList()
                 }
             }
         }
 
         composeTestRule.onNodeWithTag("shimmer_offer_list").assertIsDisplayed()
-
-        composeTestRule.setContent {
-            SensusTheme(darkTheme = false) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    ShimmerFeedList()
-                }
-            }
-        }
-
+        composeTestRule.runOnIdle { darkTheme = false }
         composeTestRule.onNodeWithTag("shimmer_feed_list").assertIsDisplayed()
     }
 }

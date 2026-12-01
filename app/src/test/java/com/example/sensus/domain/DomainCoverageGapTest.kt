@@ -237,14 +237,14 @@ class DomainCoverageGapTest {
         val emptyClusters = MapStoreClusterBuilder.buildClusters(
             StoreClusterQuery(
                 UserLocation(20.0, -99.3),
-                listOf(aligned.copy(merchantId = "m-bad")),
+                listOf(aligned.copy(merchantId = "m-bad", unitsLeft = 0)),
                 listOf(invalidCoords, emptyValid),
                 "Vacía",
                 StoreCategory.ALL,
                 5.0f
             )
         )
-        assertTrue(emptyClusters.any { it.storeName == "Tienda Vacía" })
+        assertTrue(emptyClusters.isEmpty())
     }
 
     @Test

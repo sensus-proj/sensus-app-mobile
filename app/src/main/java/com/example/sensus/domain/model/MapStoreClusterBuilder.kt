@@ -68,32 +68,7 @@ object MapStoreClusterBuilder {
             )
         }
 
-        val coveredMerchantIds = offerClusters.mapNotNull { it.merchantId?.takeIf(String::isNotBlank)?.let(::normalizeId) }.toSet()
-        val coveredNames = offerClusters.map { normalizeText(it.storeName) }.toSet()
-        val merchantOnlyClusters = collectMerchantOnlyClusters(
-            query = query,
-            coveredMerchantIds = coveredMerchantIds,
-            coveredNames = coveredNames,
-            maxRadiusMeters = maxRadiusMeters
-        )
-
-        return (offerClusters + merchantOnlyClusters).sortedBy { it.distanceMeters }
-    }
-
-    private fun collectMerchantOnlyClusters(
-        query: StoreClusterQuery,
-        coveredMerchantIds: Set<String>,
-        coveredNames: Set<String>,
-        maxRadiusMeters: Int
-    ): List<MapStoreCluster> {
-        if (query.selectedCategory != StoreCategory.ALL) return emptyList()
-        return query.nearbyMerchants
-            .filter { merchant ->
-                val idCovered = merchant.id.isNotBlank() && normalizeId(merchant.id) in coveredMerchantIds
-                val nameCovered = normalizeText(merchant.nombreComercial) in coveredNames
-                !idCovered && !nameCovered
-            }
-            .mapNotNull { merchant -> buildEmptyStoreCluster(merchant, query, maxRadiusMeters) }
+        return offerClusters.sortedBy { it.distanceMeters }
     }
 
     fun matchesCategory(rawCategory: String, category: StoreCategory): Boolean {
@@ -155,42 +130,6 @@ object MapStoreClusterBuilder {
             allStoreOffers = localizedStoreOffers,
             initialCategory = query.selectedCategory
         )
-    }
-
-    private fun buildEmptyStoreCluster(merchant: MerchantProfile, query: StoreClusterQuery, maxRadiusMeters: Int): MapStoreCluster? {
-        val validCoords = hasValidCoords(merchant.latitud, merchant.longitud)
-        val distanceMeters = if (validCoords) {
-            distanceBetweenMeters(
-                query.userLocation.latitude,
-                query.userLocation.longitude,
-                merchant.latitud,
-                merchant.longitud
-            )
-        } else {
-            Int.MAX_VALUE
-        }
-        val matchesSearch = query.searchQuery.isBlank() ||
-            merchant.nombreComercial.contains(query.searchQuery, ignoreCase = true) ||
-            merchant.direccion.contains(query.searchQuery, ignoreCase = true)
-
-        return if (validCoords && distanceMeters <= maxRadiusMeters && matchesSearch) {
-            MapStoreCluster(
-                storeKey = resolveStoreKey(merchant.id, merchant.nombreComercial),
-                merchantId = merchant.id.takeIf(String::isNotBlank),
-                storeName = merchant.nombreComercial,
-                address = merchant.direccion,
-                postalCode = merchant.codigoPostal,
-                latitude = merchant.latitud,
-                longitude = merchant.longitud,
-                distanceMeters = distanceMeters,
-                merchantProfile = merchant,
-                matchingOffers = emptyList(),
-                allStoreOffers = emptyList(),
-                initialCategory = StoreCategory.ALL
-            )
-        } else {
-            null
-        }
     }
 
     private fun alignOfferWithMerchant(

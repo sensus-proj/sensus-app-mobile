@@ -254,7 +254,7 @@ class BuyerMapViewModel @Inject constructor(
             val safeRadius = GuestRadiusPolicy.clampRadius(radiusKm, isGuest = false)
             updateState { copy(selectedRadiusKm = safeRadius) }
             if (!isGuest) viewModelScope.launch { getNearbyOffers.savePreferredRadiusKm(safeRadius) }
-            refreshNearbyOffers(viewState.value.userLocation, safeRadius)
+            refreshNearbyOffers(viewState.value.userLocation, safeRadius, force = true)
         }
     }
 
@@ -266,23 +266,30 @@ class BuyerMapViewModel @Inject constructor(
             } else {
                 locationRepository.getCurrentLocation()
             }
-            val hasPerm = locationRepository.hasLocationPermission()
-            val gpsEnabled = locationRepository.isLocationEnabled()
-            updateState {
-                copy(
-                    userLocation = loc,
-                    hasRealLocation = hasPerm && gpsEnabled,
-                    isLocationEnabled = gpsEnabled,
-                    isLocating = false,
-                    recenterSignal = recenterSignal + 1
-                )
-            }
-            refreshNearbyOffers(loc, viewState.value.selectedRadiusKm)
+            applyFetchedLocation(loc)
         } catch (_: SecurityException) {
             updateState { copy(isLocating = false) }
         } catch (_: IllegalStateException) {
             updateState { copy(isLocating = false) }
         }
+    }
+
+    private fun applyFetchedLocation(loc: UserLocation) {
+        val hasPerm = locationRepository.hasLocationPermission()
+        val gpsEnabled = locationRepository.isLocationEnabled()
+        val isFallbackDefault = loc == UserLocation()
+        val preserveExisting = isFallbackDefault && viewState.value.hasRealLocation
+        val effectiveLoc = if (preserveExisting) viewState.value.userLocation else loc
+        updateState {
+            copy(
+                userLocation = effectiveLoc,
+                hasRealLocation = preserveExisting || (hasPerm && gpsEnabled && !isFallbackDefault),
+                isLocationEnabled = gpsEnabled,
+                isLocating = false,
+                recenterSignal = if (preserveExisting) recenterSignal else recenterSignal + 1
+            )
+        }
+        refreshNearbyOffers(effectiveLoc, viewState.value.selectedRadiusKm)
     }
 }
 

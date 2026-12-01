@@ -10,5 +10,6 @@ data class ClaimsScreenActions(
     val onClaimConfirmed: () -> Unit = {},
     val onClaimCancelled: () -> Unit = {},
     val expectExisting: Boolean = false,
+    val claimCacheVersion: Int = 0,
     val clock: Clock = Clock.systemUTC()
 )

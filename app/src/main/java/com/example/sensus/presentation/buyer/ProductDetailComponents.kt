@@ -626,8 +626,13 @@ private fun ProductBottomActionButtons(actions: ProductBottomBarActions) {
         ) {
             Icon(imageVector = Icons.Default.ShoppingBag, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
+            val labelText = when {
+                actions.hasActiveClaim -> stringResource(R.string.detail_view_active_claim)
+                actions.quantity > 1 -> stringResource(R.string.detail_claim_units, actions.quantity)
+                else -> stringResource(R.string.detail_claim_one)
+            }
             Text(
-                text = stringResource(if (actions.hasActiveClaim) R.string.detail_view_active_claim else R.string.detail_claim_one),
+                text = labelText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -668,5 +673,6 @@ internal data class ProductBottomBarActions(
     val onAddToCart: () -> Unit,
     val onApartarDirect: () -> Unit,
     val hasActiveClaim: Boolean = false,
-    val allowAddToCart: Boolean = true
+    val allowAddToCart: Boolean = true,
+    val quantity: Int = 1
 )
