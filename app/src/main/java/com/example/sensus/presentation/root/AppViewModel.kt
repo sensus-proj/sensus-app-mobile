@@ -90,7 +90,9 @@ class AppViewModel @Inject constructor(
 
     override fun processIntent(intent: AppViewIntent) {
         when (intent) {
-            is AppViewIntent.DeepLinkReceived -> updateState { copy(activeResetToken = intent.token, currentScreen = AppScreen.FORGOT_PASSWORD) }
+            is AppViewIntent.DeepLinkReceived -> updateState {
+                copy(activeResetToken = intent.token, currentScreen = AppScreen.FORGOT_PASSWORD, registrationDraft = null)
+            }
             is AppViewIntent.FriendInviteDeepLinkReceived -> handleFriendInviteDeepLink(intent.inviteUrl)
             is AppViewIntent.SplashFinished -> handleSplashFinished()
             is AppViewIntent.LocationPermissionSet -> handleLocationPermissionSet(intent.granted)
@@ -102,11 +104,19 @@ class AppViewModel @Inject constructor(
 
     private fun handleNavigationFlowIntent(intent: AppViewIntent) {
         when (intent) {
+            is AppViewIntent.OpenRegistrationTerms -> updateState {
+                copy(registrationDraft = intent.draft, currentScreen = AppScreen.TERMS)
+            }
             AppViewIntent.RegistrationCompleted -> handleRegistrationCompleted()
             AppViewIntent.InterestsOnboardingCompleted -> updateState {
                 copy(pendingInterestsOnboarding = false, currentScreen = AppScreen.MAIN)
             }
-            is AppViewIntent.NavigateTo -> updateState { copy(currentScreen = intent.screen) }
+            is AppViewIntent.NavigateTo -> updateState {
+                copy(
+                    currentScreen = intent.screen,
+                    registrationDraft = registrationDraft.takeIf { intent.screen == AppScreen.REGISTER }
+                )
+            }
             else -> Unit
         }
     }
@@ -128,6 +138,17 @@ class AppViewModel @Inject constructor(
     }
 
     private fun handleTermsAccepted(accepted: Boolean) {
+        val draft = viewState.value.registrationDraft
+        if (draft != null) {
+            // Aún no hay cuenta: se vuelve al registro y la aceptación se guarda al completarlo.
+            updateState {
+                copy(
+                    registrationDraft = draft.copy(acceptTerms = accepted, termsReviewed = accepted),
+                    currentScreen = AppScreen.REGISTER
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             sessionRepository.setTermsAccepted(accepted)
             val target = if (viewState.value.pendingInterestsOnboarding) {
@@ -140,18 +161,22 @@ class AppViewModel @Inject constructor(
     }
 
     private fun handleRegistrationCompleted() {
-        val next = if (viewState.value.hasAcceptedTerms) {
+        val termsReviewed = viewState.value.registrationDraft?.termsReviewed == true
+        if (termsReviewed) {
+            viewModelScope.launch { sessionRepository.setTermsAccepted(true) }
+        }
+        val next = if (viewState.value.hasAcceptedTerms || termsReviewed) {
             AppScreen.INTERESTS_ONBOARDING
         } else {
             AppScreen.TERMS
         }
-        updateState { copy(pendingInterestsOnboarding = true, currentScreen = next) }
+        updateState { copy(pendingInterestsOnboarding = true, currentScreen = next, registrationDraft = null) }
     }
 
     private fun handleLogout() {
         viewModelScope.launch {
             logoutUseCase()
-            updateState { copy(currentScreen = AppScreen.LOGIN) }
+            updateState { copy(currentScreen = AppScreen.LOGIN, registrationDraft = null) }
         }
     }
 

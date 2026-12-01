@@ -29,12 +29,14 @@ Las pantallas `ui/auth/LoginScreen.kt`, `ui/auth/RegisterScreen.kt` y `ui/auth/T
 |---|---|
 | RF-04-01 | `POST /api/auth/login` recibe `email` + `password` y devuelve `accessToken`, `refreshToken`, `expiresAt`, `role`, `userId`. |
 | RF-04-02 | `POST /api/auth/register` recibe `email`, `password`, `displayName`, `role` (`CONSUMER`/`MERCHANT`) y devuelve la misma estructura de sesion. |
-| RF-04-03 | La contrasena exige minimo 8 caracteres, mayuscula, minuscula, digito y simbolo; se valida en `domain/usecase` (puro). |
+| RF-04-03 | La contrasena exige minimo 8 caracteres, una mayuscula (`A-Z`), una minuscula (`a-z`) y un digito (`0-9`), igual que el servidor; el simbolo es opcional. `PasswordPolicy` (dominio puro) es la unica regla para registro y recuperacion; el formulario la muestra antes de enviar. |
 | RF-04-04 | La sesion se guarda en `TokenLocalDataSource` (FT-02); nunca en `SharedPreferences` planas. |
 | RF-04-05 | El rol determina la ruta inicial: `CONSUMER -> buyer/`, `MERCHANT -> merchant/`. |
 | RF-04-06 | El registro **no** solicita INE, RFC, acta ni documento oficial. |
 | RF-04-07 | Un 401 muestra `Credenciales invalidas`; no revela si el correo existe. |
 | RF-04-08 | La alternancia de rol es local y reversible; no reautentica. |
+| RF-04-09 | La aceptacion de Terminos y Privacidad inicia sin marcar y exige una accion explicita de la persona; sin ella no se envia el registro. |
+| RF-04-10 | Al aceptar los terminos abiertos desde el registro, la app vuelve al formulario con la casilla marcada; al volver sin aceptar no cambia la casilla. Nombre, correo y telefono se conservan solo en memoria; las contrasenas no se conservan y el borrador se borra al salir o crear la cuenta. La aceptacion se guarda hasta crear la cuenta. |
 
 ## 3. Requisitos no funcionales
 
@@ -89,7 +91,9 @@ Eventos de UI: `LoginViewEffect.NavigateToMain(role)` y `LoginViewEffect.ShowErr
 ## 5. Criterios de aceptacion
 
 - **Given** credenciales validas **When** el usuario pulsa Ingresar **Then** se guarda la sesion y navega al mapa del rol.
-- **Given** contrasena `123456` **When** se intenta registrar **Then** el boton permanece deshabilitado con mensaje de regla.
+- **Given** contrasena `123456` **When** se intenta registrar **Then** el formulario no se envia y el campo muestra la regla.
+- **Given** el formulario de registro recien abierto **When** se muestra **Then** la casilla de Terminos y Privacidad esta sin marcar y bloquea el envio hasta que la persona la marca.
+- **Given** los terminos abiertos desde el registro **When** la persona los acepta o vuelve **Then** regresa al formulario con su nombre, correo y telefono; nunca entra al mapa sin cuenta o sesion.
 - **Given** un correo inexistente **When** se intenta login **Then** el mensaje es `Credenciales invalidas`.
 - **Given** un usuario Consumidor **When** activa el switch de rol **Then** ve el panel de Comerciante sin volver a iniciar sesion.
 - **Given** el registro de Comerciante **When** se completa **Then** no se solicita ningun documento oficial.

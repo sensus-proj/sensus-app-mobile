@@ -268,3 +268,9 @@ Se migró a `sqlcipher-android` 4.20.0 y se verificó la alineación a 16384 byt
 En el vivo V2341, Firebase inició `SensusMessagingService` durante la suite. La inyección automática al crear el servicio intentó acceder al componente de Hilt de una prueba desde un servicio de aplicación y abortó el proceso.
 
 El servicio obtiene la sincronización de tokens desde `SensusApp` cuando recibe el token. En el proceso instrumentado, `HiltTestApplication` permite ejecutar las pruebas sin iniciar esa sincronización contra la sesión de la app real.
+
+## E-15 — El registro anunciaba una regla de contraseña distinta a la del servidor
+
+El formulario tenía su propia validación y anunciaba «mínimo 6 caracteres», mientras que `PasswordPolicy` y el servidor exigen 8, una mayúscula, una minúscula y un número. Además, `isUpperCase()`, `isLowerCase()` e `isDigit()` aceptan caracteres Unicode (por ejemplo, `Ñ`), pero el servidor solo cuenta `A-Z`, `a-z` y `0-9`.
+
+`PasswordPolicy` es la única regla para el registro y la recuperación, con los mismos rangos que el servidor. No debe duplicarse en las pantallas. `RegisterFormValidatorTest` cubre ambos errores.

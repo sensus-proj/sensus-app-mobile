@@ -6,7 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +24,7 @@ import com.example.sensus.HiltTestActivity
 import com.example.sensus.theme.SensusTheme
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -109,9 +113,11 @@ class AuthFlowE2ETest {
         composeTestRule.setContent {
             SensusTheme(darkTheme = true) {
                 RegisterScreen(
-                    onRegisterSuccess = {},
-                    onNavigateToLogin = { loginOpened = true },
-                    onNavigateToTerms = {}
+                    callbacks = RegisterCallbacks(
+                        onRegisterSuccess = {},
+                        onNavigateToLogin = { loginOpened = true },
+                        onNavigateToTerms = {}
+                    )
                 )
             }
         }
@@ -130,15 +136,17 @@ class AuthFlowE2ETest {
         composeTestRule.setContent {
             SensusTheme {
                 RegisterScreen(
-                    onRegisterSuccess = {},
-                    onNavigateToLogin = {},
-                    onNavigateToTerms = {}
+                    callbacks = RegisterCallbacks(
+                        onRegisterSuccess = {},
+                        onNavigateToLogin = {},
+                        onNavigateToTerms = {}
+                    )
                 )
             }
         }
 
         composeTestRule.onAllNodesWithContentDescription("Mostrar contraseña").assertCountEquals(2)
-        composeTestRule.onNodeWithText("Contraseña (mínimo 6 caracteres)").performScrollTo().performTextInput("Secreta123")
+        composeTestRule.onNodeWithText("Contraseña").performScrollTo().performTextInput("Secreta123")
         composeTestRule.onNodeWithText("Confirmar contraseña").performScrollTo().performTextInput("Distinta123")
         composeTestRule.onNodeWithText("Crear Cuenta").performScrollTo().performClick()
 
@@ -146,5 +154,77 @@ class AuthFlowE2ETest {
 
         composeTestRule.onAllNodesWithContentDescription("Mostrar contraseña")[0].performClick()
         composeTestRule.onAllNodesWithContentDescription("Ocultar contraseña").assertCountEquals(1)
+    }
+
+    @Test
+    fun registerScreen_termsStartUnchecked_andCanBeAccepted() {
+        composeTestRule.setContent {
+            SensusTheme {
+                RegisterScreen(
+                    callbacks = RegisterCallbacks(
+                        onRegisterSuccess = {},
+                        onNavigateToLogin = {},
+                        onNavigateToTerms = {}
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNode(isToggleable()).performScrollTo().assertIsOff()
+        composeTestRule.onNodeWithText("Crear Cuenta").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Debes aceptar los Términos y Privacidad para continuar").performScrollTo().assertExists()
+        composeTestRule.onNode(isToggleable()).performScrollTo().performClick().assertIsOn()
+    }
+
+    @Test
+    fun registerScreen_restoresTheDraft_andOpensTermsWithoutPasswords() {
+        val initialDraft = RegistrationDraft("Ana Lopez", "ana@example.com", "5500000000", acceptTerms = true)
+        var openedDraft: RegistrationDraft? = null
+        composeTestRule.setContent {
+            SensusTheme {
+                RegisterScreen(
+                    initialDraft = initialDraft,
+                    callbacks = RegisterCallbacks(
+                        onRegisterSuccess = {},
+                        onNavigateToLogin = {},
+                        onNavigateToTerms = { openedDraft = it }
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ana Lopez").assertExists()
+        composeTestRule.onNodeWithText("ana@example.com").assertExists()
+        composeTestRule.onNodeWithText("5500000000").assertExists()
+        composeTestRule.onNode(isToggleable()).performScrollTo().assertIsOn()
+        composeTestRule.onNodeWithText("Contraseña").performScrollTo().performTextInput("Secreta1")
+        composeTestRule.onNodeWithText("Términos y Privacidad").performScrollTo().performClick()
+
+        composeTestRule.runOnIdle { assertEquals(initialDraft, openedDraft) }
+    }
+
+    @Test
+    fun registerScreen_showsPasswordRequirements_andRejectsWeakPassword() {
+        composeTestRule.setContent {
+            SensusTheme {
+                RegisterScreen(
+                    callbacks = RegisterCallbacks(
+                        onRegisterSuccess = {},
+                        onNavigateToLogin = {},
+                        onNavigateToTerms = {}
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.")
+            .performScrollTo()
+            .assertExists()
+        composeTestRule.onNodeWithText("Contraseña").performScrollTo().performTextInput("abc123")
+        composeTestRule.onNodeWithText("Crear Cuenta").performScrollTo().performClick()
+
+        composeTestRule.onNodeWithText("La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.")
+            .performScrollTo()
+            .assertExists()
     }
 }
