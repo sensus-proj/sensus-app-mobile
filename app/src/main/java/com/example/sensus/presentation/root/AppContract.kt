@@ -30,9 +30,7 @@ data class AppViewState(
     val activeResetToken: String? = null,
     val friendInviteSignal: Int = 0,
     val isOnline: Boolean = true,
-    val pendingSyncCount: Int = 0,
-    val isDeletingAccount: Boolean = false,
-    val deleteAccountError: String? = null
+    val pendingSyncCount: Int = 0
 ) : ViewState
 
 sealed interface AppViewIntent : ViewIntent {
@@ -45,8 +43,6 @@ sealed interface AppViewIntent : ViewIntent {
     data object RegistrationCompleted : AppViewIntent
     data object InterestsOnboardingCompleted : AppViewIntent
     data object Logout : AppViewIntent
-    data class DeleteAccountRequested(val password: String) : AppViewIntent
-    data object ClearDeleteAccountError : AppViewIntent
     data class NavigateTo(val screen: AppScreen) : AppViewIntent
 }
 

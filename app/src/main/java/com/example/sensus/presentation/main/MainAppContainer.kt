@@ -71,7 +71,7 @@ private const val MERCHANT_TAB_PROFILE = 3
 
 data class MainAppContainerActions(
     val onLogout: () -> Unit = {},
-    val onDeleteAccount: (password: String) -> Unit = {},
+    val onDeleteAccount: (password: String, onSuccess: () -> Unit) -> Unit = { _, _ -> },
     val isDeletingAccount: Boolean = false,
     val deleteAccountError: String? = null,
     val onClearDeleteAccountError: () -> Unit = {},
@@ -147,11 +147,7 @@ fun MainAppContainer(
         MainAppDialogs(
             state = state,
             isGuest = isGuest,
-            onLogout = actions.onLogout,
-            onDeleteAccount = actions.onDeleteAccount,
-            isDeletingAccount = actions.isDeletingAccount,
-            deleteAccountError = actions.deleteAccountError,
-            onClearDeleteAccountError = actions.onClearDeleteAccountError
+            actions = actions
         )
     }
 }

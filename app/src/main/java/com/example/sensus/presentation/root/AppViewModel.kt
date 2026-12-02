@@ -1,13 +1,11 @@
 package com.example.sensus.presentation.root
 
 import androidx.lifecycle.viewModelScope
-import com.example.sensus.common.Result
 import com.example.sensus.domain.network.NetworkMonitor
 import com.example.sensus.domain.repository.FriendsRepository
 import com.example.sensus.domain.repository.SessionRepository
 import com.example.sensus.domain.repository.SessionState
 import com.example.sensus.domain.sync.SyncManager
-import com.example.sensus.domain.usecase.DeleteAccountUseCase
 import com.example.sensus.domain.usecase.GetPreferredMapLayerUseCase
 import com.example.sensus.domain.usecase.LogoutUseCase
 import com.example.sensus.presentation.base.MviViewModel
@@ -31,8 +29,7 @@ class AppViewModel @Inject constructor(
     private val getPreferredMapLayerUseCase: GetPreferredMapLayerUseCase,
     private val friendsRepository: Lazy<FriendsRepository>? = null,
     private val networkMonitor: NetworkMonitor? = null,
-    private val syncManager: SyncManager? = null,
-    private val deleteAccountUseCase: DeleteAccountUseCase? = null
+    private val syncManager: SyncManager? = null
 ) : MviViewModel<AppViewState, AppViewIntent, AppViewEffect>(AppViewState()) {
 
     internal var ioDispatcher = Dispatchers.IO
@@ -101,8 +98,6 @@ class AppViewModel @Inject constructor(
             is AppViewIntent.LocationPermissionSet -> handleLocationPermissionSet(intent.granted)
             is AppViewIntent.TermsAccepted -> handleTermsAccepted(intent.accepted)
             is AppViewIntent.Logout -> handleLogout()
-            is AppViewIntent.DeleteAccountRequested -> handleDeleteAccount(intent.password)
-            is AppViewIntent.ClearDeleteAccountError -> updateState { copy(deleteAccountError = null) }
             else -> handleNavigationFlowIntent(intent)
         }
     }
@@ -182,39 +177,6 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             logoutUseCase()
             updateState { copy(currentScreen = AppScreen.LOGIN, registrationDraft = null) }
-        }
-    }
-
-    private fun handleDeleteAccount(password: String) {
-        if (viewState.value.isDeletingAccount) return
-        val useCase = deleteAccountUseCase
-        if (useCase == null) {
-            updateState {
-                copy(
-                    isDeletingAccount = false,
-                    deleteAccountError = "No fue posible iniciar la eliminación de cuenta."
-                )
-            }
-            return
-        }
-        viewModelScope.launch {
-            updateState { copy(isDeletingAccount = true, deleteAccountError = null) }
-            when (val result = withContext(ioDispatcher) { useCase(password) }) {
-                is Result.Success -> updateState {
-                    copy(
-                        isDeletingAccount = false,
-                        deleteAccountError = null,
-                        currentScreen = AppScreen.LOGIN,
-                        registrationDraft = null
-                    )
-                }
-                is Result.Failure -> updateState {
-                    copy(
-                        isDeletingAccount = false,
-                        deleteAccountError = result.error.message
-                    )
-                }
-            }
         }
     }
 
