@@ -94,6 +94,18 @@ class SecurePreferences private constructor(preferencesFactory: () -> SharedPref
 
     fun getString(key: String): String? = prefs.getString(key, null)
 
+    var hasLocationPermission: Boolean
+        get() = prefs.getBoolean(KEY_LOCATION_GRANTED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_LOCATION_GRANTED, value).apply()
+        }
+
+    var hasAcceptedTerms: Boolean
+        get() = prefs.getBoolean(KEY_TERMS_ACCEPTED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_TERMS_ACCEPTED, value).apply()
+        }
+
     var storedMerchantStatus: StoredMerchantStatus
         get() = StoredMerchantStatus(
             isRegistered = prefs.getBoolean(KEY_MERCHANT_REGISTERED, false),
@@ -126,15 +138,20 @@ class SecurePreferences private constructor(preferencesFactory: () -> SharedPref
 
     /**
      * Borra los datos de sesión y de usuario, pero **conserva la clave de cifrado de la base SQLCipher**
-     * ([KEY_DB_PASSPHRASE]). Si se borrara, el siguiente arranque generaría una clave nueva y el archivo
-     * `sensus_encrypted.db`, aún cifrado con la anterior, dejaría de abrirse ("file is not a database").
+     * ([KEY_DB_PASSPHRASE]) y la marca de permiso de ubicación del dispositivo. Si se borrara la clave,
+     * el siguiente arranque generaría una nueva y el archivo `sensus_encrypted.db`, aún cifrado con la
+     * anterior, dejaría de abrirse ("file is not a database").
      */
     fun clearAll() {
         val databasePassphrase = prefs.getString(KEY_DB_PASSPHRASE, null)
+        val locationGranted = prefs.getBoolean(KEY_LOCATION_GRANTED, false)
         prefs.edit().apply {
             clear()
             if (!databasePassphrase.isNullOrBlank()) {
                 putString(KEY_DB_PASSPHRASE, databasePassphrase)
+            }
+            if (locationGranted) {
+                putBoolean(KEY_LOCATION_GRANTED, true)
             }
         }.apply()
     }
@@ -180,5 +197,7 @@ class SecurePreferences private constructor(preferencesFactory: () -> SharedPref
         private const val KEY_MERCHANT_POSTAL_CODE = "key_merchant_postal_code"
         private const val KEY_MERCHANT_PHOTO_URL = "key_merchant_photo_url"
         private const val KEY_MERCHANT_STORE_OPEN = "key_merchant_store_open"
+        private const val KEY_LOCATION_GRANTED = "key_location_granted"
+        private const val KEY_TERMS_ACCEPTED = "key_terms_accepted"
     }
 }

@@ -9,6 +9,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.sensus.domain.security.DeviceAuthOutcome
 import com.example.sensus.domain.security.DeviceAuthenticator
+import com.example.sensus.domain.security.DeviceIntegrityChecker
+import com.example.sensus.domain.security.DeviceIntegrityResult
+import com.example.sensus.domain.security.IntegritySignal
 import com.example.sensus.presentation.modals.ConfirmDeleteAccountDialog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -65,5 +68,49 @@ class DeviceAuthUiTest {
         nextOutcome = DeviceAuthOutcome.Authenticated
         compose.onNodeWithText("Eliminar definitivamente").performClick()
         assertEquals(1, confirmedCalls)
+    }
+
+    @Test
+    fun sensitiveQrGate_failsClosed_whenAuthenticatorIsNull() {
+        compose.setContent {
+            MaterialTheme {
+                SensitiveQrGate(unlockKey = "claim-null", deviceAuthenticator = null) {
+                    Text("QR-DESBLOQUEADO")
+                }
+            }
+        }
+
+        compose.onNodeWithText("QR-DESBLOQUEADO").assertDoesNotExist()
+        compose.onNodeWithText("Mostrar código QR").performClick()
+        compose.onNodeWithText("QR-DESBLOQUEADO").assertDoesNotExist()
+        compose.onNodeWithText("Configura un bloqueo biométrico o PIN en tu dispositivo para continuar.").assertExists()
+    }
+
+    @Test
+    fun confirmDeleteAccountDialog_blocksDeleteWhenDeviceCompromised() {
+        var confirmedCalls = 0
+        val authenticator = DeviceAuthenticator { DeviceAuthOutcome.Authenticated }
+        val compromisedChecker = DeviceIntegrityChecker {
+            DeviceIntegrityResult.Compromised(setOf(IntegritySignal.ROOT_BINARY))
+        }
+
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalDeviceAuthenticator provides authenticator,
+                    LocalDeviceIntegrityChecker provides compromisedChecker
+                ) {
+                    ConfirmDeleteAccountDialog(
+                        onDismiss = {},
+                        onConfirmDeleteWithPassword = { confirmedCalls++ }
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("Contraseña actual").performTextInput("Pass1234!")
+        compose.onNodeWithText("Eliminar definitivamente").performClick()
+        assertEquals(0, confirmedCalls)
+        compose.onNodeWithText("integridad comprometida", substring = true).assertExists()
     }
 }

@@ -7,6 +7,7 @@ import com.example.sensus.domain.security.runDeviceAuthentication
 import com.example.sensus.domain.security.userFacingErrorMessage
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,10 +15,11 @@ import org.junit.Test
 class DeviceAuthenticatorTest {
 
     @Test
-    fun nullAuthenticator_allowsCallerWithoutCrashingHeadlessTests() = runTest {
+    fun nullAuthenticator_failsClosedAsUnavailable() = runTest {
         val outcome = runDeviceAuthentication(null, DeviceAuthPrompt("Confirmar", "Subtítulo"))
-        assertEquals(DeviceAuthOutcome.Authenticated, outcome)
-        assertNull(outcome.userFacingErrorMessage())
+        assertEquals(DeviceAuthOutcome.Unavailable, outcome)
+        assertNotNull(outcome.userFacingErrorMessage())
+        assertTrue(outcome.userFacingErrorMessage()?.contains("PIN") == true)
 
         val okOutcome = runDeviceAuthentication(DeviceAuthenticator { DeviceAuthOutcome.Authenticated }, DeviceAuthPrompt("QR", "Sub"))
         assertEquals(DeviceAuthOutcome.Authenticated, okOutcome)

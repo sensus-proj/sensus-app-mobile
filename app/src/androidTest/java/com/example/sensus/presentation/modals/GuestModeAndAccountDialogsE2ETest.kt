@@ -1,11 +1,15 @@
 package com.example.sensus.presentation.modals
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.sensus.domain.security.DeviceAuthOutcome
+import com.example.sensus.domain.security.DeviceAuthenticator
+import com.example.sensus.presentation.common.LocalDeviceAuthenticator
 import com.example.sensus.theme.SensusTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,10 +57,14 @@ class GuestModeAndAccountDialogsE2ETest {
 
         composeTestRule.setContent {
             SensusTheme {
-                ConfirmDeleteAccountDialog(
-                    onDismiss = {},
-                    onConfirmDeleteWithPassword = { confirmedPassword = it }
-                )
+                CompositionLocalProvider(
+                    LocalDeviceAuthenticator provides DeviceAuthenticator { DeviceAuthOutcome.Authenticated }
+                ) {
+                    ConfirmDeleteAccountDialog(
+                        onDismiss = {},
+                        onConfirmDeleteWithPassword = { confirmedPassword = it }
+                    )
+                }
             }
         }
 
@@ -70,5 +78,27 @@ class GuestModeAndAccountDialogsE2ETest {
         composeTestRule.onNodeWithText("Eliminar definitivamente").performClick()
 
         assertEquals("Pass1234!", confirmedPassword)
+    }
+
+    @Test
+    fun confirmDeleteAccountDialog_failsClosed_whenAuthenticatorIsNull() {
+        var confirmedCalls = 0
+
+        composeTestRule.setContent {
+            SensusTheme {
+                CompositionLocalProvider(LocalDeviceAuthenticator provides null) {
+                    ConfirmDeleteAccountDialog(
+                        onDismiss = {},
+                        onConfirmDeleteWithPassword = { confirmedCalls++ }
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Contraseña actual").performTextInput("Pass1234!")
+        composeTestRule.onNodeWithText("Eliminar definitivamente").performClick()
+
+        assertEquals(0, confirmedCalls)
+        composeTestRule.onNodeWithText("Configura un bloqueo biométrico o PIN en tu dispositivo para continuar.").assertExists()
     }
 }

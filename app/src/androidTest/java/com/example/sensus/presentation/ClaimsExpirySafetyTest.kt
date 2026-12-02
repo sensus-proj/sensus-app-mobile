@@ -1,16 +1,21 @@
 package com.example.sensus.presentation
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.model.ProductOffer
+import com.example.sensus.domain.security.DeviceAuthOutcome
+import com.example.sensus.domain.security.DeviceAuthenticator
 import com.example.sensus.presentation.buyer.ClaimOfferContent
 import com.example.sensus.presentation.buyer.ClaimOfferViewIntent
 import com.example.sensus.presentation.buyer.ClaimOfferViewState
 import com.example.sensus.presentation.buyer.ClaimsScreenActions
 import com.example.sensus.presentation.common.ConfirmedClaimQr
+import com.example.sensus.presentation.common.LocalDeviceAuthenticator
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -31,14 +36,19 @@ class ClaimsExpirySafetyTest {
         var submissions = 0
         compose.setContent {
             MaterialTheme {
-                ClaimOfferContent(
-                    offer,
-                    ClaimOfferViewState(result = claim),
-                    ClaimsScreenActions(clock = clock),
-                    onIntent = { if (it is ClaimOfferViewIntent.Submit) submissions++ }
-                )
+                CompositionLocalProvider(
+                    LocalDeviceAuthenticator provides DeviceAuthenticator { DeviceAuthOutcome.Authenticated }
+                ) {
+                    ClaimOfferContent(
+                        offer,
+                        ClaimOfferViewState(result = claim),
+                        ClaimsScreenActions(clock = clock),
+                        onIntent = { if (it is ClaimOfferViewIntent.Submit) submissions++ }
+                    )
+                }
             }
         }
+        compose.onNodeWithText("Mostrar código QR").performClick()
         compose.onNodeWithContentDescription("Código QR del apartado confirmado por el servidor").assertExists()
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { clock.now = 1000L }
