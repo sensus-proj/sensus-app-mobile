@@ -315,4 +315,51 @@ class AppViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(4, viewModel.viewState.value.pendingSyncCount)
     }
+
+    @Test
+    fun deleteAccountRequested_success_navigatesToLoginWithoutError() = runTest {
+        sessionFlow.value = SessionState(isSessionActive = true, hasAcceptedTerms = true)
+        val deleteAccountUseCase = mockk<com.example.sensus.domain.usecase.DeleteAccountUseCase>()
+        coEvery { deleteAccountUseCase("ValidPass123!") } returns com.example.sensus.common.Result.Success(Unit)
+
+        val viewModel = AppViewModel(
+            sessionRepository = sessionRepository,
+            logoutUseCase = logoutUseCase,
+            getPreferredMapLayerUseCase = getPreferredMapLayerUseCase,
+            deleteAccountUseCase = deleteAccountUseCase
+        )
+        viewModel.ioDispatcher = testDispatcher
+        viewModel.dispatchIntent(com.example.sensus.presentation.root.AppViewIntent.NavigateTo(AppScreen.MAIN))
+        viewModel.dispatchIntent(com.example.sensus.presentation.root.AppViewIntent.DeleteAccountRequested("ValidPass123!"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { deleteAccountUseCase("ValidPass123!") }
+        assertEquals(AppScreen.LOGIN, viewModel.viewState.value.currentScreen)
+        assertEquals(false, viewModel.viewState.value.isDeletingAccount)
+        assertEquals(null, viewModel.viewState.value.deleteAccountError)
+    }
+
+    @Test
+    fun deleteAccountRequested_wrongPassword_keepsMainAndExposesServerError() = runTest {
+        sessionFlow.value = SessionState(isSessionActive = true, hasAcceptedTerms = true)
+        val deleteAccountUseCase = mockk<com.example.sensus.domain.usecase.DeleteAccountUseCase>()
+        coEvery { deleteAccountUseCase("WrongPass") } returns com.example.sensus.common.Result.Failure(
+            com.example.sensus.common.AppError.Unauthorized("La contraseña actual es incorrecta.")
+        )
+
+        val viewModel = AppViewModel(
+            sessionRepository = sessionRepository,
+            logoutUseCase = logoutUseCase,
+            getPreferredMapLayerUseCase = getPreferredMapLayerUseCase,
+            deleteAccountUseCase = deleteAccountUseCase
+        )
+        viewModel.ioDispatcher = testDispatcher
+        viewModel.dispatchIntent(com.example.sensus.presentation.root.AppViewIntent.NavigateTo(AppScreen.MAIN))
+        viewModel.dispatchIntent(com.example.sensus.presentation.root.AppViewIntent.DeleteAccountRequested("WrongPass"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(AppScreen.MAIN, viewModel.viewState.value.currentScreen)
+        assertEquals(false, viewModel.viewState.value.isDeletingAccount)
+        assertEquals("La contraseña actual es incorrecta.", viewModel.viewState.value.deleteAccountError)
+    }
 }

@@ -235,6 +235,10 @@ private fun EntryProviderScope<NavKey>.registerMainEntry(
             isOnline = appState.isOnline,
             actions = MainAppContainerActions(
                 onLogout = { onIntent(AppViewIntent.Logout) },
+                onDeleteAccount = { password -> onIntent(AppViewIntent.DeleteAccountRequested(password)) },
+                isDeletingAccount = appState.isDeletingAccount,
+                deleteAccountError = appState.deleteAccountError,
+                onClearDeleteAccountError = { onIntent(AppViewIntent.ClearDeleteAccountError) },
                 onNavigateToTerms = {
                     onSetPreviousTermsScreen(AppScreen.MAIN)
                     onIntent(AppViewIntent.NavigateTo(AppScreen.TERMS))

@@ -538,7 +538,15 @@ private fun resolveRainbowItemStyle(isSelected: Boolean): RainbowItemStyle = if 
 }
 
 @Composable
-internal fun MainAppDialogs(state: MainAppState, isGuest: Boolean, onLogout: () -> Unit) {
+internal fun MainAppDialogs(
+    state: MainAppState,
+    isGuest: Boolean,
+    onLogout: () -> Unit,
+    onDeleteAccount: (password: String) -> Unit = {},
+    isDeletingAccount: Boolean = false,
+    deleteAccountError: String? = null,
+    onClearDeleteAccountError: () -> Unit = {}
+) {
     if (state.showConfirmLogout) {
         ConfirmLogoutDialog(
             onDismiss = { state.showConfirmLogout = false },
@@ -550,11 +558,17 @@ internal fun MainAppDialogs(state: MainAppState, isGuest: Boolean, onLogout: () 
     }
     if (state.showConfirmDeleteAccount) {
         ConfirmDeleteAccountDialog(
-            onDismiss = { state.showConfirmDeleteAccount = false },
-            onConfirmDelete = {
-                state.showConfirmDeleteAccount = false
-                onLogout()
-            }
+            onDismiss = {
+                if (!isDeletingAccount) {
+                    state.showConfirmDeleteAccount = false
+                    onClearDeleteAccountError()
+                }
+            },
+            onConfirmDeleteWithPassword = { password ->
+                onDeleteAccount(password)
+            },
+            isSubmitting = isDeletingAccount,
+            serverError = deleteAccountError
         )
     }
     if (state.showGuestPrompt) {
