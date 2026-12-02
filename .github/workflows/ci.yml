@@ -196,6 +196,19 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
       - run: chmod +x ./gradlew
+      - name: Generar google-services.json desde el secreto (FT-44)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::notice::Secreto GOOGLE_SERVICES_JSON no disponible (p. ej. PR desde fork); se compila sin Firebase."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          # Validación sin imprimir el contenido: proyecto y paquete esperados.
+          jq -e '.project_info.project_id == "sensus-dev-4f843" and any(.client[]; .client_info.android_client_info.package_name == "sensus.com")' app/google-services.json > /dev/null || { echo "::error::GOOGLE_SERVICES_JSON no corresponde a sensus-dev-4f843 / sensus.com."; rm -f app/google-services.json; exit 1; }
+          echo "google-services.json generado y validado (sensus-dev-4f843 / sensus.com)."
       # Sin APK: solo se valida la compilacion. El AAB firmado se genera en el release manual.
       - run: ./gradlew compileDebugKotlin --no-daemon
       - name: Generar SBOM CycloneDX (releaseRuntimeClasspath)

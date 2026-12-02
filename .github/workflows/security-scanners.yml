@@ -60,6 +60,10 @@ jobs:
         with:
           path: ./
           extra_args: --only-verified
+          # FT-44: imagen de Docker Hub con versión fija. La predeterminada (ghcr.io, `latest`) falló dos veces
+          # al descargarse durante el incidente de GitHub del 2026-12-02, y `latest` no es reproducible.
+          image: trufflesecurity/trufflehog
+          version: 3.100.1
 
   # -------------------------------------------------------------
   # 2. Análisis Estático de Seguridad Móvil y SAST (3 herramientas)

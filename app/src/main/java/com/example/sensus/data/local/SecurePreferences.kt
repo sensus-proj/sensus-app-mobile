@@ -2,6 +2,7 @@ package com.example.sensus.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
@@ -155,11 +156,16 @@ class SecurePreferences private constructor(preferencesFactory: () -> SharedPref
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
         } catch (_: Exception) {
-            // Fallback para entornos sin Keystore / pruebas
-            context.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)
+            // FT-44 (RF-FT44-01): fail-closed. Sin Keystore nunca se guardan tokens ni la clave de SQLCipher en
+            // texto plano. Se descarta el archivo ilegible (puede ser un resto en claro de versiones anteriores)
+            // y la sesión vive solo en memoria hasta que el proceso termine.
+            Log.w(TAG, "Keystore no disponible; la sesión se mantendrá solo en memoria.")
+            runCatching { context.deleteSharedPreferences(PREFS_FILENAME) }
+            VolatileSharedPreferences()
         }
 
         private const val DEFAULT_GUEST_RADIUS_METERS = 2000
+        private const val TAG = "SecurePreferences"
         private const val PREFS_FILENAME = "sensus_secure_prefs"
         private const val KEY_AUTH_TOKEN = "key_auth_token"
         private const val KEY_REFRESH_TOKEN = "key_refresh"

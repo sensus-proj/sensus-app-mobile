@@ -74,6 +74,7 @@ class UserSessionFlowIntegrationTest {
         coEvery { authRepo.deleteAccount("Valeria123!") } returns Result.Success(Unit)
         val deleteResult = deleteAccountUseCase("Valeria123!")
         assertTrue(deleteResult is Result.Success)
-        coVerify(exactly = 1) { sessionRepo.clearSession() }
+        // FT-44 (RF-FT44-04): tras la baja solo hay limpieza local.
+        coVerify(exactly = 1) { sessionRepo.clearLocalSession() }
     }
 }

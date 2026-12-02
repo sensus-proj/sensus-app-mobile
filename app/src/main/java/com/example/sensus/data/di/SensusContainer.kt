@@ -16,11 +16,13 @@ import com.example.sensus.data.location.FusedLocationRepository
 import com.example.sensus.data.media.AndroidImageCompressor
 import com.example.sensus.data.moderation.ImageModerationService
 import com.example.sensus.data.push.NotificationsInstallationStore
+import com.example.sensus.data.push.deleteFirebasePushToken
 import com.example.sensus.data.remote.NetworkClient
 import com.example.sensus.data.remote.api.AiChatApiService
 import com.example.sensus.data.repository.AiChatRepositoryImpl
 import com.example.sensus.data.repository.FavoritesRepositoryImpl
 import com.example.sensus.data.repository.FriendsRepositoryImpl
+import com.example.sensus.data.repository.LocalSessionWipe
 import com.example.sensus.data.repository.MapPreferencesRepositoryImpl
 import com.example.sensus.data.repository.MediaRepositoryImpl
 import com.example.sensus.data.repository.RetrofitAuthRepository
@@ -114,7 +116,12 @@ class SensusContainer(
             offerDao = { offerDao },
             authApiService = networkClient.authApi,
             favoriteDao = { favoriteDao }
-        )
+        ).apply {
+            localWipe = LocalSessionWipe(
+                clearAllLocalTables = { database.clearAllTables() },
+                deletePushToken = { deleteFirebasePushToken(context.applicationContext) }
+            )
+        }
     }
 
     val favoritesRepository: FavoritesRepository by lazy {
