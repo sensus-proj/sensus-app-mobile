@@ -26,6 +26,7 @@ La auditoría de seguridad del 2026-12-02 encontró en el cliente Android:
   preferencias cifradas.
 - **C3:** `clearLocalSession` invalida el token FCM (`FirebaseMessaging.deleteToken()`), con tiempo máximo de 3 s.
 - **C4:** `DeleteAccountUseCase` usa `clearLocalSession()` en lugar de `clearSession()`.
+- **C5:** Los builds de CI y de Play Store incluyen Firebase: `google-services.json` se genera desde el secreto `GOOGLE_SERVICES_JSON` y se valida (proyecto y paquete). Sin él la app no obtiene token FCM y nunca recibe push.
 - **Fuera de alcance:** Play Integrity (`G-08`), que requiere proyecto de Google Cloud y verificación en el backend.
 
 ## 3. Requisitos funcionales

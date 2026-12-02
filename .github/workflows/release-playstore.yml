@@ -155,6 +155,7 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           PLAY_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           READY=true
@@ -175,6 +176,11 @@ jobs:
             REASONS="${REASONS}\n• Secreto PLAY_STORE_SERVICE_ACCOUNT_JSON no configurado en GitHub Secrets."
           fi
 
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            READY=false
+            REASONS="${REASONS}\n• Secreto GOOGLE_SERVICES_JSON no configurado (la app saldría sin notificaciones push)."
+          fi
+
           echo "ready=$READY" >> $GITHUB_OUTPUT
 
           if [ "$READY" = "true" ]; then
@@ -184,6 +190,20 @@ jobs:
             echo "::notice::Quality Gates APROBADOS. El CI/CD está listo y en espera de las credenciales de producción."
           fi
 
+      - name: Generar google-services.json desde el secreto (FT-44)
+        if: steps.check-env.outputs.ready == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Secreto GOOGLE_SERVICES_JSON no configurado; sin él la app no recibe notificaciones push."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          # Validación sin imprimir el contenido: proyecto y paquete esperados.
+          jq -e '.project_info.project_id == "sensus-dev-4f843" and any(.client[]; .client_info.android_client_info.package_name == "sensus.com")' app/google-services.json > /dev/null || { echo "::error::GOOGLE_SERVICES_JSON no corresponde a sensus-dev-4f843 / sensus.com."; rm -f app/google-services.json; exit 1; }
+          echo "google-services.json generado y validado (sensus-dev-4f843 / sensus.com)."
       - name: Validar compilación de Release (Sintaxis y R8/ProGuard)
         run: |
           echo "Validando compilación de Release..."
