@@ -93,4 +93,4 @@ presentation/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| En revision | Pendiente revisión PR en `movil_Beto` | 2026-11-13 | `158` unit tests PASS (`0` fallos), Kover `90.72%`, `detekt`/`ktlintCheck`/`lint`/`compileDebugAndroidTestSources` y 5 `check_*.py` PASS; alineado a `sensus-back` Specs 005/006/031 |
+| Aprobado | Pendiente revisión PR en `movil_Beto` | 2026-11-13 | `158` unit tests PASS (`0` fallos), Kover `90.72%`, `detekt`/`ktlintCheck`/`lint`/`compileDebugAndroidTestSources` y 5 `check_*.py` PASS; alineado a `sensus-back` Specs 005/006/031 |

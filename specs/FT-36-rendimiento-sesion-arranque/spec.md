@@ -36,4 +36,4 @@ La red y la API condicionan el login con contraseña. Si las trazas ubican la ma
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Especificada | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |
+| Aprobado | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |

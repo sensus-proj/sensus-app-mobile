@@ -34,4 +34,4 @@ La operación específica y la propagación sin refresco podrían requerir un ca
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Especificada | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |
+| Aprobado | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |

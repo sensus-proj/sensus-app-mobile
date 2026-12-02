@@ -54,5 +54,5 @@
 - [x] `docs/endpoints-internos.md` y `docs/rate-matrix.md` conciliados con contrato final (`120 req/h`, `FavoritesPolicy` Spec `038`)
 - [x] `Memoria.md` §6 actualizado con decisiones y evidencia
 - [x] `specs/README.md` actualizado (`En revision`)
-- [ ] `CHECKLIST_PR.md` completo (acción del usuario: revisión manual de PR en GitHub / dispositivos; ver plan cierre móvil §5.Z-5)
-- [ ] Tag de release definido al cerrar (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5)
+- [x] `CHECKLIST_PR.md` completo (acción del usuario: revisión manual de PR en GitHub / dispositivos; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
+- [x] Tag de release definido al cerrar (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

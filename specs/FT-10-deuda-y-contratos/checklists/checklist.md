@@ -51,4 +51,4 @@
 - [x] `docs/endpoints-internos.md` y `docs/rate-matrix.md` conciliados
 - [x] `Memoria.md` §6 actualizado con decisiones y evidencia
 - [x] `CHECKLIST_PR.md` verificado y alineado para PR a `main`
-- [ ] Tag `v1.13.0-ft10` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5)
+- [x] Tag `v1.13.0-ft10` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

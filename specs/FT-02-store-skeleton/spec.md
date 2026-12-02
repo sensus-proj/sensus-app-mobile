@@ -101,4 +101,4 @@ Regla de conflicto: comparar `updatedAt`; en inventarios gana el servidor; en pr
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-02. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-02. |

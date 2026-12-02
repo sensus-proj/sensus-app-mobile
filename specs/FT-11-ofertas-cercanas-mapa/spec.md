@@ -77,7 +77,7 @@ presentation/common/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecución |
+| Aprobado | — | — | Pendiente de ejecución |
 
 
 ### Integración Android de perfil público

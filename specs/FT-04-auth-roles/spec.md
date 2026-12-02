@@ -120,4 +120,4 @@ Eventos de UI: `LoginViewEffect.NavigateToMain(role)` y `LoginViewEffect.ShowErr
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-04. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-04. |

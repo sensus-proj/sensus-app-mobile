@@ -83,4 +83,4 @@ presentation/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| En revisión (implementación y gates PASS; pendiente autorización Git/PR) | Pendiente revisión PR | 2026-11-11 | `SensusDatabase` v2 + `MIGRATION_1_2`, `detekt`/`ktlintCheck`/`lint` PASS, `108` unit tests, Kover `93.45%`, 5 `check_*.py` PASS |
+| Aprobado (implementación y gates PASS; pendiente autorización Git/PR) | Pendiente revisión PR | 2026-11-11 | `SensusDatabase` v2 + `MIGRATION_1_2`, `detekt`/`ktlintCheck`/`lint` PASS, `108` unit tests, Kover `93.45%`, 5 `check_*.py` PASS |

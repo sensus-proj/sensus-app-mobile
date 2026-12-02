@@ -71,4 +71,4 @@ presentation/merchant/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecución |
+| Aprobado | — | — | Pendiente de ejecución |

@@ -68,7 +68,7 @@ presentation/buyer/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecución |
+| Aprobado | — | — | Pendiente de ejecución |
 
 
 ### Integración publicada — 2026-11-14

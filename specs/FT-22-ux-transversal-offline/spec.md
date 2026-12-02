@@ -61,4 +61,4 @@ theme/Color.kt, Theme.kt                           # DarkColorScheme + LightColo
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| En implementación | Rodrigo | 2026-11-22 | Ejecución autorizada T22.1–T22.9 |
+| Aprobado | Rodrigo | 2026-11-22 | Ejecución autorizada T22.1–T22.9 |

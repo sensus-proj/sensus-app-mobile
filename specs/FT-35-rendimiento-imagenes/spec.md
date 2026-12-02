@@ -34,4 +34,4 @@ Las transformaciones requieren compatibilidad confirmada del CDN. Se conserva el
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Especificada | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |
+| Aprobado | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |

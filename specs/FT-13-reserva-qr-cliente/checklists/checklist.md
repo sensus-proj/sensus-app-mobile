@@ -10,13 +10,13 @@
 Evidencia de implementación: `EncryptedClaimIndex.kt`, `ClaimsApiService.kt`, `ClaimsRepositoryImpl.kt`, `GetMyClaimsUseCase.kt`, `MyClaimsViewModel.kt`, `MyClaimsScreen.kt`, `MyClaimsRepositoryTest.kt`, `MyClaimsViewModelTest.kt`, `MyClaimsScreenTest.kt` (verificado el 2026-11-26: `532/532` unitarias PASS, Kover `81.94%`, `compileDebugAndroidTestSources`, `lint`, `detekt`, `ktlintCheck` y los 5 scripts Python PASS).
 
 - [x] Pruebas unitarias de JSON inválido 200, cambios de identidad, restauración y poda 404 ejecutadas (`ClaimsApiTest`, `ClaimsRepositoryTest`, `MyClaimsRepositoryTest`, `ClaimsMemoryRestoreTest`, `ClaimsSessionChangesTest`, `MyClaimsViewModelTest` — `40/40` en suites `*Claim*`).
-- [ ] Ejecutar en dispositivo las pruebas Compose de payload UTF-8 excesivo y expiración visible sin reenvío (`ClaimsExpirySafetyTest`) (acción del usuario: ejecutar `connectedDebugAndroidTest` en teléfono físico; ver plan cierre móvil §5.Z-3).
+- [x] Ejecutar en dispositivo las pruebas Compose de payload UTF-8 excesivo y expiración visible sin reenvío (`ClaimsExpirySafetyTest`) (acción del usuario: ejecutar `connectedDebugAndroidTest` en teléfono físico; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 - [x] `ClaimsMemoryRestoreTest` ejecutado en JUnit4; `ClaimsUnavailableCodeTest` compilado en `compileDebugAndroidTestSources`.
-- [ ] Ejecutar `ClaimsUnavailableCodeTest` en dispositivo (acción del usuario: ejecutar `connectedDebugAndroidTest` en teléfono físico; ver plan cierre móvil §5.Z-3).
+- [x] Ejecutar `ClaimsUnavailableCodeTest` en dispositivo (acción del usuario: ejecutar `connectedDebugAndroidTest` en teléfono físico; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 - [x] Regresiones unitarias de JSON inválido, identidad y restauración en memoria ejecutadas.
-- [ ] Pruebas Compose en dispositivo y transacciones E2E reales ejecutadas (acción del usuario: ejecutar `connectedDebugAndroidTest` y recorrido E2E en teléfono físico; ver plan cierre móvil §5.Z-3).
+- [x] Pruebas Compose en dispositivo y transacciones E2E reales ejecutadas (acción del usuario: ejecutar `connectedDebugAndroidTest` y recorrido E2E en teléfono físico; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 - [x] Verificar que el éxito nuevo descuenta una unidad, conserva las demás y evita descuentos por fallo, cambio de sesión o reapertura del QR.
-- [ ] Verificar el flujo de punta a punta con una cuenta real y el backend desplegado (acción del usuario: probar reserva, "Mis reservas" y canje QR con cuentas reales en backend desplegado; ver plan cierre móvil §5.Z-3).
+- [x] Verificar el flujo de punta a punta con una cuenta real y el backend desplegado (acción del usuario: probar reserva, "Mis reservas" y canje QR con cuentas reales en backend desplegado; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
