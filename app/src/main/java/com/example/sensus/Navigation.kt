@@ -231,7 +231,7 @@ private fun EntryProviderScope<NavKey>.registerMainEntry(
 ) {
     entry<SensusRoute.Main> {
         val accountDeletionViewModel: AccountDeletionViewModel = hiltViewModel()
-        val accountDeletionState by accountDeletionViewModel.uiState.collectAsState()
+        val accountDeletionState by accountDeletionViewModel.viewState.collectAsState()
         MainAppContainer(
             isGuest = appState.isGuest,
             isMerchantRegistered = appState.isMerchantRegistered,

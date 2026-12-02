@@ -3,8 +3,8 @@ package com.example.sensus.presentation
 import com.example.sensus.common.AppError
 import com.example.sensus.common.Result
 import com.example.sensus.domain.usecase.DeleteAccountUseCase
-import com.example.sensus.presentation.modals.AccountDeletionUiState
 import com.example.sensus.presentation.modals.AccountDeletionViewModel
+import com.example.sensus.presentation.modals.AccountDeletionViewState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -45,9 +45,9 @@ class AccountDeletionViewModelTest {
 
     @Test
     fun `initial state is idle with no error`() {
-        assertEquals(AccountDeletionUiState(), viewModel.uiState.value)
-        assertFalse(viewModel.uiState.value.isDeleting)
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertEquals(AccountDeletionViewState(), viewModel.viewState.value)
+        assertFalse(viewModel.viewState.value.isDeleting)
+        assertNull(viewModel.viewState.value.errorMessage)
     }
 
     @Test
@@ -60,8 +60,8 @@ class AccountDeletionViewModelTest {
 
         coVerify(exactly = 1) { deleteAccountUseCase("Secret123!") }
         assertTrue(succeeded)
-        assertFalse(viewModel.uiState.value.isDeleting)
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.viewState.value.isDeleting)
+        assertNull(viewModel.viewState.value.errorMessage)
     }
 
     @Test
@@ -75,8 +75,8 @@ class AccountDeletionViewModelTest {
         advanceUntilIdle()
 
         assertFalse(succeeded)
-        assertFalse(viewModel.uiState.value.isDeleting)
-        assertEquals("Contraseña incorrecta", viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.viewState.value.isDeleting)
+        assertEquals("Contraseña incorrecta", viewModel.viewState.value.errorMessage)
     }
 
     @Test
@@ -86,11 +86,11 @@ class AccountDeletionViewModelTest {
         )
         viewModel.deleteAccount("WrongPass") {}
         advanceUntilIdle()
-        assertEquals("Contraseña incorrecta", viewModel.uiState.value.errorMessage)
+        assertEquals("Contraseña incorrecta", viewModel.viewState.value.errorMessage)
 
         viewModel.clearError()
 
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.viewState.value.errorMessage)
     }
 
     @Test
@@ -99,13 +99,13 @@ class AccountDeletionViewModelTest {
         coEvery { deleteAccountUseCase(any()) } coAnswers { gate.await() }
 
         viewModel.deleteAccount("Secret123!") {}
-        assertTrue(viewModel.uiState.value.isDeleting)
+        assertTrue(viewModel.viewState.value.isDeleting)
 
         viewModel.deleteAccount("AnotherPass") {}
         gate.complete(Result.Success(Unit))
         advanceUntilIdle()
 
         coVerify(exactly = 1) { deleteAccountUseCase("Secret123!") }
-        assertFalse(viewModel.uiState.value.isDeleting)
+        assertFalse(viewModel.viewState.value.isDeleting)
     }
 }
