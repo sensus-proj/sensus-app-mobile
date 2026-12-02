@@ -2,3 +2,10 @@
 # El valor se reemplazo en el commit siguiente; solo se ignoran estas huellas exactas del historial.
 12a0462232351209fec7de0fa355bcaaa3612e28:app/src/test/java/com/example/sensus/data/TokenRefreshAuthenticatorTest.kt:generic-api-key:62
 da5bf122584d4dd7cf5a939b4910fa531aca41d4:app/src/test/java/com/example/sensus/data/TokenRefreshAuthenticatorTest.kt:generic-api-key:22
+
+# Falsos positivos verificados (2026-12-02): "File Key" del lienzo de Figma, que es el identificador público del
+# archivo de diseño y ya aparece en su URL. No es una credencial: la API de Figma exige FIGMA_API_KEY, que no está
+# en el repositorio. Solo se ignoran estas huellas exactas del commit f9c0b16.
+f9c0b16035911f5fb41589c33f54c4328c451160:.opencode/agents/ui-designer.md:generic-api-key:10
+f9c0b16035911f5fb41589c33f54c4328c451160:AGENTS.md:generic-api-key:145
+f9c0b16035911f5fb41589c33f54c4328c451160:mcp_config.example.json:generic-api-key:25
