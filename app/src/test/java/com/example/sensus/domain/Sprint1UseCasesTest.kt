@@ -221,7 +221,9 @@ class Sprint1UseCasesTest {
 
         assertTrue(result is Result.Success)
         coVerify(exactly = 1) { authRepository.deleteAccount("ValidPassword123#") }
-        coVerify(exactly = 1) { sessionRepository.clearSession() }
+        // FT-44 (RF-FT44-04): limpieza local sin llamar a logout con un token ya revocado.
+        coVerify(exactly = 1) { sessionRepository.clearLocalSession() }
+        coVerify(exactly = 0) { sessionRepository.clearSession() }
     }
 
     // ==========================================

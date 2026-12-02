@@ -62,6 +62,7 @@ specs/FT-XX-<slug>/
 | `FT-38-experiencia-comercial` | Presentación | Acceso, Cliente y Comercio | FT-31 | Cerrada | [Spec](FT-38-experiencia-comercial/spec.md) |
 | `FT-39-push-recepcion-ubicacion` | Negocio / Push | RF-39-01..RF-39-10; continúa FT-21 | FT-21, FT-10, FT-12 | Cerrada | Receptor FCM, canal, `deviceId` por instalación, logout con `deviceId`, ubicación para ofertas cercanas; 413 unit tests PASS, Kover 80.46 %; E2E en teléfono pendiente |
 | `FT-43-endurecimiento-seguridad-movil` | Seguridad / Resiliencia | Apéndice F (`G-07`, `G-09`, `G-04`) | FT-09, FT-27 | Cerrada | Pinning Amazon Root CA en `network_security_config.xml`, `SecureScreenEffect` + `DeviceAuthenticator`, SBOM `CycloneDX 1.6` (`199` comps) + `attest-build-provenance`; `548/548` unitarias / Kover `80.80 %`; pendiente dispositivo/CI (`§5.Z-3`/`4`). |
+| `FT-44-almacenamiento-y-borrado-local-seguro` | Seguridad / Privacidad | Principio VIII; backend spec 064 | FT-08, FT-43 | En curso | `SecurePreferences` fail-closed (`VolatileSharedPreferences`), `clearAllTables()` + `deleteToken()` FCM en todo cierre, baja sin `logout`; pendiente CI y dispositivo. |
 
 **Orden de rendimiento:** FT-32 → FT-33 → FT-34 → FT-35 → FT-36 → FT-37. Cada etapa conserva los flujos actuales y compara sus resultados con FT-32.
 
