@@ -16,7 +16,8 @@ class DeleteAccountUseCase(
 
         val result = authRepository.deleteAccount(password)
         if (result is Result.Success) {
-            sessionRepository.clearSession()
+            // FT-44 (RF-FT44-04): el backend ya revocó la sesión; no se llama a logout con un token inválido.
+            sessionRepository.clearLocalSession()
         }
         return result
     }

@@ -17,6 +17,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Entrega el par (deviceId, token FCM) para `PUT /api/v1/users/device-token`.
@@ -55,6 +56,23 @@ class NotificationsFirebaseDeviceProvider @Inject constructor(
         Result.Success(NotificationsDevice(id, token))
     }
 }
+
+/**
+ * FT-44 (RF-FT44-03): invalida el token FCM de esta instalación al cerrar sesión o eliminar la cuenta, para que el
+ * dispositivo deje de recibir avisos dirigidos al usuario anterior. Acotado en tiempo: sin red no bloquea el cierre.
+ */
+internal suspend fun deleteFirebasePushToken(context: Context, timeoutMillis: Long = PUSH_TOKEN_DELETE_TIMEOUT_MS) {
+    try {
+        if (FirebaseApp.getApps(context).isEmpty() && FirebaseApp.initializeApp(context) == null) return
+        withTimeoutOrNull(timeoutMillis) { FirebaseMessaging.getInstance().deleteToken().awaitDeviceTask() }
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        // Degradación segura: el backend ya desactiva el dispositivo y la cuenta; no se registra el token.
+    }
+}
+
+private const val PUSH_TOKEN_DELETE_TIMEOUT_MS = 3_000L
 
 private suspend fun <T> Task<T>.awaitDeviceTask(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { value -> if (continuation.isActive) continuation.resume(value) }

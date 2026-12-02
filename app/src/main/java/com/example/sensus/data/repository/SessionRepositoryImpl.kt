@@ -18,6 +18,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
+/**
+ * FT-44: ganchos de borrado local completo.
+ * @property clearAllLocalTables borra todas las tablas Room (chat de Sensi, búsquedas, caché de amigos, feed…) (RF-FT44-02).
+ * @property deletePushToken invalida el token push de la instalación (RF-FT44-03).
+ */
+class LocalSessionWipe(
+    val clearAllLocalTables: (() -> Unit)? = null,
+    val deletePushToken: (suspend () -> Unit)? = null
+)
+
 class SessionRepositoryImpl(
     private val securePreferences: SecurePreferences,
     private val userSessionDao: () -> UserSessionDao? = { null },
@@ -26,6 +36,9 @@ class SessionRepositoryImpl(
     private val authApiService: AuthApiService? = null,
     private val favoriteDao: () -> FavoriteDao? = { null }
 ) : SessionRepository {
+
+    /** FT-44: ganchos de borrado local completo; los asigna la composición ([SensusContainer]). */
+    var localWipe: LocalSessionWipe = LocalSessionWipe()
 
     private val _sessionState = MutableStateFlow(buildCurrentState())
     override val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
@@ -109,14 +122,20 @@ class SessionRepositoryImpl(
         securePreferences.clearAll()
         try {
             withContext(Dispatchers.IO) {
-                userSessionDao()?.clearSession()
-                pendingSyncDao()?.clearAll()
-                offerDao()?.clearOffers()
-                favoriteDao()?.clearAll()
+                val wipeAll = localWipe.clearAllLocalTables
+                if (wipeAll != null) {
+                    wipeAll()
+                } else {
+                    userSessionDao()?.clearSession()
+                    pendingSyncDao()?.clearAll()
+                    offerDao()?.clearOffers()
+                    favoriteDao()?.clearAll()
+                }
             }
         } catch (_: Exception) {
             // Degradación segura si la base local no se puede abrir.
         }
+        localWipe.deletePushToken?.invoke()
         SensusAuthManager.logout()
         syncState()
     }
