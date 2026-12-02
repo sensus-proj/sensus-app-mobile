@@ -7,7 +7,7 @@
 
 `ui/auth/OnboardingLocationScreen.kt` solicita ubicacion de forma basica y `BuyerProfileScreen` muestra un cierre de sesion, pero no existe una baja definitiva de cuenta. La constitucion §4.2 exige que la sesion persista hasta logout o eliminacion definitiva, y §11 exige tratamiento de datos personales.
 
-**Objetivo:** implementar permisos nativos de GPS correctos y la baja definitiva de cuenta con `DELETE /api/users/account`, purgando SQLCipher y la sesion local.
+**Objetivo:** implementar permisos nativos de GPS correctos y la baja definitiva de cuenta con `DELETE /api/v1/users/account`, purgando SQLCipher y la sesion local.
 
 **Alcance:** permisos `ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION`, flujo de baja con confirmacion, llamada al backend, limpieza local total y redireccion a bienvenida.
 **Fuera de alcance:** recuperacion de cuenta, periodo de gracia, exportacion de datos.
@@ -19,7 +19,7 @@
 | RF-08-01 | `OnboardingLocationScreen` solicita `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION` en runtime, con explicacion previa. |
 | RF-08-02 | Si el usuario niega, la app sigue funcionando en modo manual (sin GPS) y explica el impacto. |
 | RF-08-03 | La baja de cuenta se inicia desde `BuyerProfileScreen` con doble confirmacion. |
-| RF-08-04 | `DELETE /api/users/account` requiere token valido y responde `204 No Content`. |
+| RF-08-04 | `DELETE /api/v1/users/account` requiere token valido y responde `204 No Content`. |
 | RF-08-05 | Tras un 204, se ejecuta `clearSession()` y se borra la DB SQLCipher completa. |
 | RF-08-06 | La UI vuelve a la pantalla de bienvenida sin datos del usuario anterior. |
 | RF-08-07 | Si el backend falla, no se borra nada local y se muestra el error. |

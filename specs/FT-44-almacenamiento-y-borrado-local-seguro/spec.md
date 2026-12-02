@@ -15,7 +15,7 @@ La auditoría de seguridad del 2026-12-02 encontró en el cliente Android:
   (`search_history`), la caché de amigos en `user_preferences` y el feed (`feed_offers`); el siguiente usuario del
   mismo teléfono podía verlos.
 - **Token push vigente:** tras salir o eliminar la cuenta, el token FCM de la instalación seguía siendo válido.
-- **Logout con token revocado:** tras eliminar la cuenta, la app llamaba a `POST /auth/logout` con un token que el
+- **Logout con token revocado:** tras eliminar la cuenta, la app llamaba a `POST /api/v1/auth/logout` con un token que el
   backend ya había revocado (401 y reintento de refresh innecesarios).
 
 ## 2. Alcance

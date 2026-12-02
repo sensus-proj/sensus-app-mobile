@@ -23,7 +23,7 @@ Los endpoints de negocio de FT-04..FT-08 y FT-10..FT-26 quedan declarados aqui a
 | `PUT /api/users/profile` | `UpdateUserProfileUseCase` -> `ProfileRepository` -> `ProfileApi` | Bearer `CONSUMER` | 30/min por usuario | Pendiente (FT-06) |
 | `PUT /api/merchants/profile` | `UpdateMerchantProfileUseCase` -> `ProfileRepository` -> `ProfileApi` | Bearer `MERCHANT` | 30/min por usuario | Pendiente (FT-06) |
 | `GET /api/offers/nearby` | `GetNearbyOffersUseCase` -> `GuestOfferRepository` -> `GuestOfferApi` | Publico (invitado) o Bearer | 60/min por IP | Pendiente (FT-07) |
-| `DELETE /api/users/account` | `DeleteAccountUseCase` -> `AccountRepository` -> `AccountApi` | Bearer | 1/hora por usuario | Pendiente (FT-08) |
+| `DELETE /api/v1/users/account` | `DeleteAccountUseCase` -> `AuthRepository` -> `AuthApiService` | Bearer | 1/hora por usuario | OK (FT-08; FT-44, 2026-12-02: borrado físico en backend Spec 064 y limpieza solo local en el cliente) |
 | `POST /api/v1/auth/logout` | `LogoutUseCase` -> `AuthRepository` -> `AuthApiService` | Bearer | 30/min por usuario | OK (FT-10, 2026-11-11; Spec 004); FT-39: `?deviceId=<UUID de instalación>` desactiva el token push de este teléfono |
 | `POST /api/v1/auth/guest` | `StartGuestSessionUseCase` -> `AuthApiService` | Publico | 30/min por IP | OK (FT-10, 2026-11-11; AuthEndpoints.cs) |
 | `POST /api/v1/auth/reset-password` | `ResetPasswordUseCase` -> `AuthApiService` (concilia con `/recover/confirm`) | Token temporal | 5/hora por IP | OK (FT-10, 2026-11-11; backend expone /reset-password) |
@@ -91,7 +91,7 @@ Los endpoints de negocio de FT-04..FT-08 y FT-10..FT-26 quedan declarados aqui a
 | FT-05 | `POST /api/auth/recover`, `POST /api/auth/recover/confirm` | Token de 15 min, un solo uso; respuesta neutra. |
 | FT-06 | `PUT /api/users/profile`, `PUT /api/merchants/profile` | Recalculo `GEOGRAPHY(POINT, 4326)` en backend. |
 | FT-07 | `GET /api/offers/nearby` | Invitado: `radiusMeters = 2000` estricto. |
-| FT-08 | `DELETE /api/users/account` | 204/404 exito; purga local y remota. |
+| FT-08 | `DELETE /api/v1/users/account` | 204/404 exito; purga local y remota. |
 | FT-29 | `POST /api/v1/merchants/activate`, `GET /api/v1/merchants/me`, `PUT /api/v1/merchants/profile` | Coordenadas opcionales de mapa interactivo; JWT renovado y estado comercial persistidos. |
 | FT-26 | `GET /api/v1/merchants/{merchantId}/reviews`, `POST /api/v1/merchants/{merchantId}/reviews`, `POST /api/v1/merchants/reviews/{reviewId}/like`, `POST /api/v1/merchants/reviews/{reviewId}/replies` | Calificación 1..5, comentarios/respuestas moderados (`ProfanityFilter` + IA), likes en reseñas y promedio real en `MerchantProfileScreen`. |
 | FT-40 | `GET /api/v1/offers/{id}`, `POST /api/v1/offers/{id}/like` | Alternancia de Me gusta sobre ofertas de producto y conteo público (`LikesCount`). |
