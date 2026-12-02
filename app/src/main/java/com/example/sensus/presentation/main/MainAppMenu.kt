@@ -538,61 +538,70 @@ private fun resolveRainbowItemStyle(isSelected: Boolean): RainbowItemStyle = if 
 }
 
 @Composable
-internal fun MainAppDialogs(state: MainAppState, isGuest: Boolean, onLogout: () -> Unit) {
+internal fun MainAppDialogs(state: MainAppState, isGuest: Boolean, actions: MainAppContainerActions) {
     if (state.showConfirmLogout) {
         ConfirmLogoutDialog(
             onDismiss = { state.showConfirmLogout = false },
             onConfirmLogout = {
                 state.showConfirmLogout = false
-                onLogout()
+                actions.onLogout()
             }
         )
     }
     if (state.showConfirmDeleteAccount) {
         ConfirmDeleteAccountDialog(
-            onDismiss = { state.showConfirmDeleteAccount = false },
-            onConfirmDelete = {
+            onDismiss = {
                 state.showConfirmDeleteAccount = false
-                onLogout()
-            }
+                actions.onClearDeleteAccountError()
+            },
+            onConfirmDeleteWithPassword = { password ->
+                actions.onDeleteAccount(password) { state.showConfirmDeleteAccount = false }
+            },
+            isSubmitting = actions.isDeletingAccount,
+            serverError = actions.deleteAccountError
         )
     }
     if (state.showGuestPrompt) {
         GuestPromptDialog(
             onDismiss = { state.showGuestPrompt = false },
-            onNavigateToLogin = onLogout,
-            onNavigateToRegister = onLogout
+            onNavigateToLogin = actions.onLogout,
+            onNavigateToRegister = actions.onLogout
         )
     }
     if (state.showOfflineDialog) {
         OfflineDialog(onDismiss = { state.showOfflineDialog = false })
     }
     if (state.showCartSheet) {
-        CartBottomSheet(
-            onDismiss = { state.showCartSheet = false },
-            onClaimOffer = { offer ->
-                state.showCartSheet = false
-                if (isGuest) {
-                    state.showGuestPrompt = true
-                } else {
-                    state.activeClaimExpected = false
-                    state.activeApartadoItems = listOf(com.example.sensus.domain.model.CartItem(offer, 1))
-                    state.activeApartadoOffer = offer
-                }
-            },
-            onClaimItems = { items ->
-                state.showCartSheet = false
-                val primary = items.firstOrNull()?.offer ?: return@CartBottomSheet
-                if (isGuest) {
-                    state.showGuestPrompt = true
-                } else {
-                    state.activeClaimExpected = false
-                    state.activeApartadoItems = items
-                    state.activeApartadoOffer = primary
-                }
-            }
-        )
+        MainAppCartSheet(state = state, isGuest = isGuest)
     }
+}
+
+@Composable
+private fun MainAppCartSheet(state: MainAppState, isGuest: Boolean) {
+    CartBottomSheet(
+        onDismiss = { state.showCartSheet = false },
+        onClaimOffer = { offer ->
+            state.showCartSheet = false
+            if (isGuest) {
+                state.showGuestPrompt = true
+            } else {
+                state.activeClaimExpected = false
+                state.activeApartadoItems = listOf(com.example.sensus.domain.model.CartItem(offer, 1))
+                state.activeApartadoOffer = offer
+            }
+        },
+        onClaimItems = { items ->
+            state.showCartSheet = false
+            val primary = items.firstOrNull()?.offer ?: return@CartBottomSheet
+            if (isGuest) {
+                state.showGuestPrompt = true
+            } else {
+                state.activeClaimExpected = false
+                state.activeApartadoItems = items
+                state.activeApartadoOffer = primary
+            }
+        }
+    )
 }
 
 internal fun buildCommunityCallbacks(state: MainAppState): CommunityCallbacks = CommunityCallbacks(

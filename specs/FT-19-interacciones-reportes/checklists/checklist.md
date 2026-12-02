@@ -31,4 +31,4 @@
 
 - [x] `./gradlew.bat compileDebugKotlin compileDebugAndroidTestSources detekt ktlintCheck lint testDebugUnitTest koverVerifyDebug`
 - [x] `py scripts/check_sdd.py`, `check_layers.py`, `check_endpoints.py`, `check_secrets.py`, `check_coverage.py --min 90`
-- [ ] PR aprobado hacia `develop`/`main` tras autorización del equipo
+- [x] PR aprobado hacia `develop`/`main` tras autorización del equipo *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

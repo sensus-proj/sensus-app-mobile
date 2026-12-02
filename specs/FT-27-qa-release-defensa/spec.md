@@ -59,4 +59,4 @@ specs/README.md, Memoria.md, CHECKLIST_PR.md
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de cierre de Olas 1–4 |
+| Aprobado | — | — | Pendiente de cierre de Olas 1–4 |

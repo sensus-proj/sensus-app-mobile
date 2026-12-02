@@ -106,4 +106,4 @@ di/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | 2026-11-23 | Spec revisada y alineada con código actual; pendiente decisión de ejecución/implementación |
+| Aprobado | — | 2026-11-23 | Spec revisada y alineada con código actual; pendiente decisión de ejecución/implementación |

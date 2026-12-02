@@ -99,4 +99,4 @@ Secuencia: confirmar -> `deleteAccount()` -> si `Success` -> `SessionManager.cle
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-08. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-08. |

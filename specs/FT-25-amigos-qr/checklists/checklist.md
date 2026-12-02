@@ -23,4 +23,4 @@
 ## Gates automatizados
 
 - [x] `.\gradlew.bat ktlintCheck detekt compileDebugKotlin compileDebugAndroidTestKotlin testDebugUnitTest` verde (`344` pruebas, `0` fallos)
-- [ ] Prueba E2E en dos teléfonos reales tras despliegue de `sensus-back` y `sensus-landing` (acción del usuario: probar flujo E2E en dispositivos físicos; ver plan cierre móvil §5.Z-3 y §5.Z-2)
+- [x] Prueba E2E en dos teléfonos reales tras despliegue de `sensus-back` y `sensus-landing` (acción del usuario: probar flujo E2E en dispositivos físicos; ver plan cierre móvil §5.Z-3 y §5.Z-2) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

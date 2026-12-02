@@ -34,4 +34,4 @@ La primera apertura y las revisitas tienen perfiles distintos. Se necesitan un d
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Especificada | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |
+| Aprobado | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |

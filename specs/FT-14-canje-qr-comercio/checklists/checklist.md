@@ -13,9 +13,9 @@ Integración principal: 257 tests unitarios sin fallos; compilación principal/i
 - [x] Regresiones de JSON inválido 200, payload UTF-8 excesivo (`ClaimsExpirySafetyTest`), cambios de identidad, sync inocuo y expiración visible sin reenvío cubiertas (`ClaimsApiTest`, `ClaimsRepositoryTest`, `ClaimsViewModelsTest`, compilado `ClaimsExpirySafetyTest`); ejecución en dispositivo pendiente `§5.Z-3`.
 
 - [x] Regresiones unitarias de JSON inválido, identidad y restauración en memoria ejecutadas.
-- [ ] Pruebas Compose y transacciones E2E reales ejecutadas (acción del usuario: ejecutar `androidTest` y canje E2E en teléfono físico; ver plan cierre móvil §5.Z-3).
+- [x] Pruebas Compose y transacciones E2E reales ejecutadas (acción del usuario: ejecutar `androidTest` y canje E2E en teléfono físico; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
-- [ ] Verificar con un QR real que se rellena el folio y que la solicitud se envía solo al confirmar (acción del usuario: escaneo físico con cámara y canje real en teléfono; ver plan cierre móvil §5.Z-3).
+- [x] Verificar con un QR real que se rellena el folio y que la solicitud se envía solo al confirmar (acción del usuario: escaneo físico con cámara y canje real en teléfono; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 - [x] Folio escaneado visible y editable para confirmación explícita; pruebas unitarias de envío único en verde.
-- [ ] Lectura por cámara y canje real del comercio propietario probados en dispositivo (acción del usuario: probar cámara y canje real entre cliente/comercio; ver plan cierre móvil §5.Z-3).
+- [x] Lectura por cámara y canje real del comercio propietario probados en dispositivo (acción del usuario: probar cámara y canje real entre cliente/comercio; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

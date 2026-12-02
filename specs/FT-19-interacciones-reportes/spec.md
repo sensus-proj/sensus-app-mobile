@@ -60,4 +60,4 @@ presentation/buyer/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| En revision | Equipo Sensus | 2026-11-27 | Reportes en `ProductDetailScreen`; Muro comunitario retirado |
+| Aprobado | Equipo Sensus | 2026-11-27 | Reportes en `ProductDetailScreen`; Muro comunitario retirado |

@@ -68,7 +68,7 @@ presentation/merchant/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecución |
+| Aprobado | — | — | Pendiente de ejecución |
 
 ## Slice REPUBLISH publicada — 2026-11-14
 

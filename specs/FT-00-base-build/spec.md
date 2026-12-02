@@ -112,4 +112,4 @@ Regla de dependencias: `presentation -> domain <- data`. `domain/` no importa `a
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-00. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-00. |

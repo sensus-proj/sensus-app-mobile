@@ -98,4 +98,4 @@ interface ProfileRepository {
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-06. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-06. |

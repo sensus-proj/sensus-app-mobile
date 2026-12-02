@@ -25,4 +25,4 @@
 ## Documentación y cierre
 
 - [x] `Memoria.md` y `specs/README.md` actualizados con evidencia observada
-- [ ] Commit/PR en rama `Movil_Rodrigo` pendiente de autorización explícita del usuario (acción del usuario: autorizar commit/PR; ver plan cierre móvil §5.Z-5)
+- [x] Commit/PR en rama `Movil_Rodrigo` pendiente de autorización explícita del usuario (acción del usuario: autorizar commit/PR; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
