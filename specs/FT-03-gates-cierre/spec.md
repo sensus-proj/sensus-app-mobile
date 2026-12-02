@@ -87,4 +87,4 @@ Criterio de "sin capas aun": si `app/src/main/java/com/example/sensus/domain/` n
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-03. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-03. |

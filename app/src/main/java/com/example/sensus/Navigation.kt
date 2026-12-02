@@ -33,6 +33,7 @@ import com.example.sensus.presentation.buyer.InterestsPickerCallbacks
 import com.example.sensus.presentation.buyer.InterestsPickerScreen
 import com.example.sensus.presentation.main.MainAppContainer
 import com.example.sensus.presentation.main.MainAppContainerActions
+import com.example.sensus.presentation.modals.AccountDeletionViewModel
 import com.example.sensus.presentation.modals.ForgotPasswordScreen
 import com.example.sensus.presentation.root.AppScreen
 import com.example.sensus.presentation.root.AppViewIntent
@@ -229,12 +230,18 @@ private fun EntryProviderScope<NavKey>.registerMainEntry(
     onIntent: (AppViewIntent) -> Unit
 ) {
     entry<SensusRoute.Main> {
+        val accountDeletionViewModel: AccountDeletionViewModel = hiltViewModel()
+        val accountDeletionState by accountDeletionViewModel.viewState.collectAsState()
         MainAppContainer(
             isGuest = appState.isGuest,
             isMerchantRegistered = appState.isMerchantRegistered,
             isOnline = appState.isOnline,
             actions = MainAppContainerActions(
                 onLogout = { onIntent(AppViewIntent.Logout) },
+                onDeleteAccount = accountDeletionViewModel::deleteAccount,
+                isDeletingAccount = accountDeletionState.isDeleting,
+                deleteAccountError = accountDeletionState.errorMessage,
+                onClearDeleteAccountError = accountDeletionViewModel::clearError,
                 onNavigateToTerms = {
                     onSetPreviousTermsScreen(AppScreen.MAIN)
                     onIntent(AppViewIntent.NavigateTo(AppScreen.TERMS))

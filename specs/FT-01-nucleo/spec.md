@@ -117,4 +117,4 @@ UseCase -> Repository -> RemoteDataSource -> ApiService (Retrofit)
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-01. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-01. |

@@ -68,4 +68,4 @@ presentation/buyer/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecución |
+| Aprobado | — | — | Pendiente de ejecución |

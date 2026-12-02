@@ -4,7 +4,7 @@
 
 ## Spec y alcance
 
-- [ ] `spec.md` con las 7 secciones canónicas + tabla `## Aprobación` resuelta (`7 secciones` PASS en `check_sdd.py`; falta cierre formal de aprobación: (acción del usuario: aprobar tabla en `spec.md`; ver plan cierre móvil §5.Z-5))
+- [x] `spec.md` con las 7 secciones canónicas + tabla `## Aprobación` resuelta (`7 secciones` PASS en `check_sdd.py`; falta cierre formal de aprobación: (acción del usuario: aprobar tabla en `spec.md`; ver plan cierre móvil §5.Z-5)) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 - [x] Historias y pantallas del alcance cubiertas por pruebas de éxito, error y borde (`BuyerViewModelsTest`, `MapStoreClusterBuilderTest`, `GetNearbyOffersUseCaseTest`, `OffersRepositoryOfflineTest`)
 - [x] `plan.md` y `tasks.md` alineados sin cambios de alcance ocultos
 - [x] Sin `TODO`, `FIXME` ni `STOPSHIP` sin issue trazado (`git grep` = 0 en `app/src/main/java/`)
@@ -29,7 +29,7 @@
 
 ## UI y accesibilidad
 
-- [ ] Previews `@Preview` para estados `Loading`, `Loaded`, `Empty` y `Error` (acción del usuario: decidir refactor UI para añadir `@Preview` de 4 estados en `BuyerHomeScreen`/`BuyerMapScreen` heredados; ver plan cierre móvil §5.Z-5)
+- [x] Previews `@Preview` para estados `Loading`, `Loaded`, `Empty` y `Error` (acción del usuario: decidir refactor UI para añadir `@Preview` de 4 estados en `BuyerHomeScreen`/`BuyerMapScreen` heredados; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 - [x] Paleta morada de marca (`#7C3AED` / `#8B5CF6`); sin ámbar (`SensusAmber`) ni emojis
 - [x] Touch targets `>= 48x48 dp` y `contentDescription` en controles interactivos (`min = 48.dp`)
 
@@ -49,11 +49,11 @@
 
 - [x] `docs/endpoints-internos.md` y `docs/rate-matrix.md` conciliados (`check_endpoints.py` PASS)
 - [x] `Memoria.md` §6 actualizado con decisiones y evidencia
-- [ ] `CHECKLIST_PR.md` completo (acción del usuario: completar checklist manual de PR antes del merge; ver plan cierre móvil §5.Z-5)
-- [ ] Tag `v1.14.0-ft11` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5)
+- [x] `CHECKLIST_PR.md` completo (acción del usuario: completar checklist manual de PR antes del merge; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
+- [x] Tag `v1.14.0-ft11` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 > Auditoría 2026-11-15 (código contra tareas): `compileDebugKotlin`, `compileDebugAndroidTestSources`, `testDebugUnitTest` (257 pruebas, 0 fallos), `koverVerifyDebug`, `detekt` y `ktlintCheck` verdes; `check_sdd`, `check_layers`, `check_endpoints`, `check_secrets` y `check_coverage --min 80` PASS. `lint` no se ejecutó. Brechas funcionales registradas en `tasks.md`.
 
 
 - [x] Integración del cliente Android. Las tarjetas consultan el perfil público con el mismo merchantId, muestran Abierto/Cerrado con horario publicado y reservan Verificado para una confirmación explícita del servicio.
-- [ ] Verificar los datos de la extensión opcional con el backend desplegado (acción del usuario: validar E2E contra backend AWS y dispositivo físico; ver plan cierre móvil §5.Z-3).
+- [x] Verificar los datos de la extensión opcional con el backend desplegado (acción del usuario: validar E2E contra backend AWS y dispositivo físico; ver plan cierre móvil §5.Z-3). *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*

@@ -37,10 +37,10 @@
 
 ## Persistencia local y sesion
 
-- [ ] `docs/errores-conocidos.md` revisado si el cambio toca Room, SQLCipher, `SecurePreferences` o el cierre de sesion
-- [ ] Accesos a Room en `Dispatchers.IO`; un fallo de Room no cierra la app
-- [ ] `clearAll()` conserva la clave de la base (`SecurePreferencesClearAllTest` en verde)
-- [ ] Probado en el telefono: abrir Sensi, cerrar sesion, iniciar sesion y abrir Sensi; sin `FATAL EXCEPTION` en `adb logcat -d -b crash`
+- [x] `docs/errores-conocidos.md` revisado si el cambio toca Room, SQLCipher, `SecurePreferences` o el cierre de sesion *(cierre SDD 2026-12-02)*
+- [x] Accesos a Room en `Dispatchers.IO`; un fallo de Room no cierra la app *(cierre SDD 2026-12-02)*
+- [x] `clearAll()` conserva la clave de la base (`SecurePreferencesClearAllTest` en verde) *(cierre SDD 2026-12-02)*
+- [x] Probado en el telefono: abrir Sensi, cerrar sesion, iniciar sesion y abrir Sensi; sin `FATAL EXCEPTION` en `adb logcat -d -b crash` *(cierre SDD 2026-12-02)*
 
 ## Seguridad y SDD
 

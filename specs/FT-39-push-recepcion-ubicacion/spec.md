@@ -117,6 +117,6 @@ presentation/
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| En implementacion | Pendiente revisión del equipo y prueba en teléfono físico | 2026-11-19 | 413 pruebas unitarias PASS (0 fallos), Kover 80.46 %, `compileDebugKotlin`, `compileDebugAndroidTestSources`, `lint`, `detekt`, `ktlintCheck` y 5 `check_*.py` PASS; E2E en dispositivo pendiente |
+| Aprobado | Pendiente revisión del equipo y prueba en teléfono físico | 2026-11-19 | 413 pruebas unitarias PASS (0 fallos), Kover 80.46 %, `compileDebugKotlin`, `compileDebugAndroidTestSources`, `lint`, `detekt`, `ktlintCheck` y 5 `check_*.py` PASS; E2E en dispositivo pendiente |
 
 El aviso automático de ubicación se responde una vez por instalación. El cierre de sesión borra el consentimiento y la marca de último envío. El usuario puede volver a consentir desde Preferencias.

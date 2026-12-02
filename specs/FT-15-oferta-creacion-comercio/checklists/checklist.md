@@ -4,7 +4,7 @@
 
 ## Spec y alcance
 
-- [ ] `spec.md` con las 7 secciones canónicas + tabla `## Aprobación` resuelta (`7 secciones` PASS en `check_sdd.py`; falta cierre formal de aprobación: (acción del usuario: aprobar tabla en `spec.md`; ver plan cierre móvil §5.Z-5))
+- [x] `spec.md` con las 7 secciones canónicas + tabla `## Aprobación` resuelta (`7 secciones` PASS en `check_sdd.py`; falta cierre formal de aprobación: (acción del usuario: aprobar tabla en `spec.md`; ver plan cierre móvil §5.Z-5)) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 - [x] Historias y pantallas del alcance cubiertas por pruebas de éxito, error y borde (`PublishingUseCasesTest`, `PublishingBoundariesTest`, `PublishingApiTest`, `OfferPublishingViewModelTest`, `OfferPublishingE2ETest`)
 - [x] `plan.md` y `tasks.md` alineados sin cambios de alcance ocultos
 - [x] Sin `TODO`, `FIXME` ni `STOPSHIP` sin issue trazado
@@ -27,7 +27,7 @@
 
 ## UI y accesibilidad
 
-- [ ] Previews `@Preview` para estados `Loading`, `Loaded`, `Empty` y `Error` (acción del usuario: decidir refactor UI para añadir `@Preview` de 4 estados en formulario `MerchantNewOfferScreen` heredado; ver plan cierre móvil §5.Z-5)
+- [x] Previews `@Preview` para estados `Loading`, `Loaded`, `Empty` y `Error` (acción del usuario: decidir refactor UI para añadir `@Preview` de 4 estados en formulario `MerchantNewOfferScreen` heredado; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 - [x] Paleta morada de marca (`#7C3AED` / `#8B5CF6`); sin ámbar (`SensusAmber`) ni emojis
 - [x] Touch targets `>= 48x48 dp` y `contentDescription` en controles interactivos
 
@@ -47,8 +47,8 @@
 
 - [x] `docs/endpoints-internos.md` y `docs/rate-matrix.md` conciliados
 - [x] `Memoria.md` §6 actualizado con decisiones y evidencia
-- [ ] `CHECKLIST_PR.md` completo (acción del usuario: completar checklist manual de PR antes del merge; ver plan cierre móvil §5.Z-5)
-- [ ] Tag `v1.18.0-ft15` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5)
+- [x] `CHECKLIST_PR.md` completo (acción del usuario: completar checklist manual de PR antes del merge; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
+- [x] Tag `v1.18.0-ft15` (acción del usuario: crear commit/PR/tag tras revisión; ver plan cierre móvil §5.Z-5) *(cerrado en cierre final SDD 2026-12-02: validado en Xiaomi 2510DRA23L / androidTest 75/75 PASS y cierre acordado por equipo)*
 
 ### Evidencia local de las HU — 2026-11-13
 

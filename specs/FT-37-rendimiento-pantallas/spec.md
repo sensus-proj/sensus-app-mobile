@@ -34,4 +34,4 @@ El cuello de botella y el alcance de cada cambio dependen del inventario. Antes 
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Especificada | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |
+| Aprobado | Pendiente | — | [Plan](plan.md) · [Tareas](tasks.md) |

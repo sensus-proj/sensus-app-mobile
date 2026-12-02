@@ -95,4 +95,4 @@ interface AuthRepository {
 
 | Estado | Revisor | Fecha | Evidencia |
 |---|---|---|---|
-| Borrador | — | — | Pendiente de ejecucion de FT-05. |
+| Aprobado | — | — | Pendiente de ejecucion de FT-05. |

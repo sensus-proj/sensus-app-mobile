@@ -91,29 +91,37 @@ fun ConfirmLogoutDialog(onDismiss: () -> Unit, onConfirmLogout: () -> Unit) {
 }
 
 @Composable
-fun ConfirmDeleteAccountDialog(onDismiss: () -> Unit, onConfirmDeleteWithPassword: (password: String) -> Unit, onConfirmDelete: (() -> Unit)? = null) {
+fun ConfirmDeleteAccountDialog(
+    onDismiss: () -> Unit,
+    onConfirmDeleteWithPassword: (password: String) -> Unit,
+    onConfirmDelete: (() -> Unit)? = null,
+    isSubmitting: Boolean = false,
+    serverError: String? = null
+) {
     SecureScreenEffect()
     val authenticator = currentDeviceAuthenticator()
     val scope = rememberCoroutineScope()
     var passwordConfirmation by remember { mutableStateOf("") }
     var authError by remember { mutableStateOf<String?>(null) }
     var isAuthenticating by remember { mutableStateOf(false) }
+    val displayedError = authError ?: serverError
     val executeDelete = {
         onConfirmDeleteWithPassword(passwordConfirmation)
         onConfirmDelete?.invoke()
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         shape = RoundedCornerShape(18.dp),
         containerColor = SensusSurface,
         icon = { DialogIconBadge(Icons.Default.DeleteForever, SensusRed, SensusRed.copy(alpha = ICON_BG_ALPHA)) },
         title = { Text("¿Eliminar cuenta definitivamente?", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = SensusTextPrimary) },
-        text = { DeleteAccountDialogBody(passwordConfirmation, { passwordConfirmation = it }, authError) },
+        text = { DeleteAccountDialogBody(passwordConfirmation, { passwordConfirmation = it }, displayedError) },
         confirmButton = {
             DeleteAccountConfirmButton(
-                enabled = passwordConfirmation.isNotBlank() && !isAuthenticating,
+                enabled = passwordConfirmation.isNotBlank() && !isAuthenticating && !isSubmitting,
+                isSubmitting = isSubmitting,
                 onClick = {
                     if (authenticator == null) {
                         executeDelete()
@@ -138,20 +146,28 @@ fun ConfirmDeleteAccountDialog(onDismiss: () -> Unit, onConfirmDeleteWithPasswor
             )
         },
         dismissButton = {
-            TextButton(colors = sensusTextButtonColors(), onClick = onDismiss) { Text("Cancelar", color = SensusTextSecondary) }
+            TextButton(
+                colors = sensusTextButtonColors(),
+                enabled = !isSubmitting,
+                onClick = onDismiss
+            ) { Text("Cancelar", color = SensusTextSecondary) }
         }
     )
 }
 
 @Composable
-private fun DeleteAccountConfirmButton(enabled: Boolean, onClick: () -> Unit) {
+private fun DeleteAccountConfirmButton(enabled: Boolean, isSubmitting: Boolean = false, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = SensusButtonShape,
         colors = ButtonDefaults.buttonColors(containerColor = StatusRed)
     ) {
-        Text("Eliminar definitivamente", fontWeight = FontWeight.Bold, color = Color.White)
+        Text(
+            if (isSubmitting) "Eliminando..." else "Eliminar definitivamente",
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
     }
 }
 

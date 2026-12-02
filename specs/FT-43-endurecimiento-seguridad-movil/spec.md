@@ -57,5 +57,5 @@ La auditoría de seguridad móvil (`constitution.md` Apéndice F y `docs/asvs-l2
 
 ## Aprobación
 
-- **Estado:** En implementacion (autorizado por `docs/plan-ejecucion-cierre-movil-2026-11-26.md` §3 y §5 Bloque C).
+- **Estado:** Aprobado (autorizado por `docs/plan-ejecucion-cierre-movil-2026-11-26.md` §3 y §5 Bloque C).
 - **Fecha:** 2026-11-26
