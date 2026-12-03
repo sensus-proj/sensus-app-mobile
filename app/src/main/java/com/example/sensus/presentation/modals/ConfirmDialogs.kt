@@ -41,10 +41,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.sensus.domain.security.DeviceAuthOutcome
 import com.example.sensus.domain.security.DeviceAuthPrompt
+import com.example.sensus.domain.security.DeviceIntegrityResult
 import com.example.sensus.domain.security.runDeviceAuthentication
 import com.example.sensus.domain.security.userFacingErrorMessage
 import com.example.sensus.presentation.common.SecureScreenEffect
 import com.example.sensus.presentation.common.currentDeviceAuthenticator
+import com.example.sensus.presentation.common.currentDeviceIntegrityChecker
 import com.example.sensus.theme.SensusButtonShape
 import com.example.sensus.theme.SensusPurple
 import com.example.sensus.theme.SensusRed
@@ -100,6 +102,7 @@ fun ConfirmDeleteAccountDialog(
 ) {
     SecureScreenEffect()
     val authenticator = currentDeviceAuthenticator()
+    val integrityChecker = currentDeviceIntegrityChecker()
     val scope = rememberCoroutineScope()
     var passwordConfirmation by remember { mutableStateOf("") }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -123,23 +126,25 @@ fun ConfirmDeleteAccountDialog(
                 enabled = passwordConfirmation.isNotBlank() && !isAuthenticating && !isSubmitting,
                 isSubmitting = isSubmitting,
                 onClick = {
-                    if (authenticator == null) {
-                        executeDelete()
-                    } else {
-                        scope.launch {
-                            isAuthenticating = true
-                            val prompt = DeviceAuthPrompt(
-                                title = "Confirmar eliminación de cuenta",
-                                subtitle = "Verifica tu identidad para eliminar definitivamente tu cuenta"
-                            )
-                            val outcome = runDeviceAuthentication(authenticator, prompt)
+                    scope.launch {
+                        isAuthenticating = true
+                        val integrity = integrityChecker?.verify() ?: DeviceIntegrityResult.Trusted
+                        if (integrity is DeviceIntegrityResult.Compromised) {
                             isAuthenticating = false
-                            if (outcome == DeviceAuthOutcome.Authenticated) {
-                                authError = null
-                                executeDelete()
-                            } else {
-                                authError = outcome.userFacingErrorMessage()
-                            }
+                            authError = integrity.userFacingErrorMessage()
+                            return@launch
+                        }
+                        val prompt = DeviceAuthPrompt(
+                            title = "Confirmar eliminación de cuenta",
+                            subtitle = "Verifica tu identidad para eliminar definitivamente tu cuenta"
+                        )
+                        val outcome = runDeviceAuthentication(authenticator, prompt)
+                        isAuthenticating = false
+                        if (outcome == DeviceAuthOutcome.Authenticated) {
+                            authError = null
+                            executeDelete()
+                        } else {
+                            authError = outcome.userFacingErrorMessage()
                         }
                     }
                 }

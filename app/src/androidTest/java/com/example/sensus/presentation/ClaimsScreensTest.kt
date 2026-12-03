@@ -1,6 +1,7 @@
 package com.example.sensus.presentation
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,10 +15,13 @@ import com.example.sensus.common.AppError
 import com.example.sensus.domain.model.ClaimRedemption
 import com.example.sensus.domain.model.OfferClaim
 import com.example.sensus.domain.model.ProductOffer
+import com.example.sensus.domain.security.DeviceAuthOutcome
+import com.example.sensus.domain.security.DeviceAuthenticator
 import com.example.sensus.presentation.buyer.ClaimOfferContent
 import com.example.sensus.presentation.buyer.ClaimOfferViewIntent
 import com.example.sensus.presentation.buyer.ClaimOfferViewState
 import com.example.sensus.presentation.buyer.ClaimsScreenActions
+import com.example.sensus.presentation.common.LocalDeviceAuthenticator
 import com.example.sensus.presentation.merchant.MerchantSalesContent
 import com.example.sensus.presentation.merchant.MerchantSalesViewIntent
 import com.example.sensus.presentation.merchant.MerchantSalesViewState
@@ -58,17 +62,22 @@ class ClaimsScreensTest {
         val claim = OfferClaim("claim", "offer", "backend-code", "backend-payload", 1000L)
         compose.setContent {
             MaterialTheme {
-                ClaimOfferContent(
-                    offer,
-                    ClaimOfferViewState(result = claim),
-                    ClaimsScreenActions(
-                        onNavigateToRoute = { routes++ },
-                        clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
-                    ),
-                    onIntent = {}
-                )
+                CompositionLocalProvider(
+                    LocalDeviceAuthenticator provides DeviceAuthenticator { DeviceAuthOutcome.Authenticated }
+                ) {
+                    ClaimOfferContent(
+                        offer,
+                        ClaimOfferViewState(result = claim),
+                        ClaimsScreenActions(
+                            onNavigateToRoute = { routes++ },
+                            clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
+                        ),
+                        onIntent = {}
+                    )
+                }
             }
         }
+        compose.onNodeWithText("Mostrar código QR").performClick()
         compose.onNodeWithText("backend-code").assertExists()
         compose.onNodeWithText("Vence: 1970-01-01T00:00:01Z").assertExists()
         compose.onNodeWithText("Abrir en GPS / Cómo llegar").performScrollTo().performClick()

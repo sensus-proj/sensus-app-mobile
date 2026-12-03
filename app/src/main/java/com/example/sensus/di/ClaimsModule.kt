@@ -4,6 +4,7 @@ import com.example.sensus.data.di.SensusContainer
 import com.example.sensus.data.repository.ClaimsRepositoryImpl
 import com.example.sensus.domain.repository.ClaimsRepository
 import com.example.sensus.domain.repository.SessionRepository
+import com.example.sensus.domain.security.DeviceIntegrityChecker
 import com.example.sensus.domain.usecase.CancelClaimUseCase
 import com.example.sensus.domain.usecase.CheckClaimStatusUseCase
 import com.example.sensus.domain.usecase.CreateClaimUseCase
@@ -31,7 +32,8 @@ object ClaimsModule {
     fun provideRestoreClaimUseCase(repository: ClaimsRepository): RestoreClaimUseCase = RestoreClaimUseCase(repository)
 
     @Provides
-    fun provideRedeemClaimUseCase(repository: ClaimsRepository): RedeemClaimUseCase = RedeemClaimUseCase(repository)
+    fun provideRedeemClaimUseCase(repository: ClaimsRepository, integrityChecker: DeviceIntegrityChecker): RedeemClaimUseCase =
+        RedeemClaimUseCase(repository, integrityChecker)
 
     @Provides
     fun provideGetMyClaimsUseCase(repository: ClaimsRepository): GetMyClaimsUseCase = GetMyClaimsUseCase(repository)
