@@ -8,6 +8,7 @@ import com.example.sensus.data.network.ConnectivityNetworkMonitor
 import com.example.sensus.data.sync.DefaultSyncManager
 import com.example.sensus.domain.network.NetworkMonitor
 import com.example.sensus.domain.repository.ImageModerationRepository
+import com.example.sensus.domain.security.DeviceIntegrityChecker
 import com.example.sensus.domain.sync.SyncManager
 import dagger.Module
 import dagger.Provides
@@ -48,5 +49,11 @@ object AppModule {
     @Singleton
     fun provideSyncManager(pendingSyncDao: PendingSyncDao, networkMonitor: NetworkMonitor): SyncManager {
         return DefaultSyncManager(pendingSyncDao, networkMonitor)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeviceIntegrityChecker(container: SensusContainer): DeviceIntegrityChecker {
+        return container.deviceIntegrityChecker
     }
 }

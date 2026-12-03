@@ -13,10 +13,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.example.sensus.domain.security.DeviceAuthOutcome
 import com.example.sensus.domain.security.DeviceAuthPrompt
 import com.example.sensus.domain.security.DeviceAuthenticator
+import com.example.sensus.domain.security.DeviceIntegrityChecker
+import com.example.sensus.domain.security.DeviceIntegrityResult
 import com.example.sensus.domain.security.runDeviceAuthentication
 import com.example.sensus.domain.security.userFacingErrorMessage
 import com.example.sensus.theme.SensusButtonShape
@@ -24,13 +27,23 @@ import com.example.sensus.theme.SensusRed
 import kotlinx.coroutines.launch
 
 val LocalDeviceAuthenticator = staticCompositionLocalOf<DeviceAuthenticator?> { null }
+val LocalDeviceIntegrityChecker = staticCompositionLocalOf<DeviceIntegrityChecker?> { null }
 
 @Composable
 fun currentDeviceAuthenticator(): DeviceAuthenticator? = LocalDeviceAuthenticator.current ?: rememberDeviceAuthenticator()
 
 @Composable
-fun SensitiveQrGate(unlockKey: String, deviceAuthenticator: DeviceAuthenticator?, modifier: Modifier = Modifier, unlockedContent: @Composable () -> Unit) {
-    if (deviceAuthenticator == null) {
+fun currentDeviceIntegrityChecker(): DeviceIntegrityChecker? = LocalDeviceIntegrityChecker.current
+
+@Composable
+fun SensitiveQrGate(
+    unlockKey: String,
+    deviceAuthenticator: DeviceAuthenticator?,
+    modifier: Modifier = Modifier,
+    integrityChecker: DeviceIntegrityChecker? = currentDeviceIntegrityChecker(),
+    unlockedContent: @Composable () -> Unit
+) {
+    if (LocalInspectionMode.current) {
         unlockedContent()
         return
     }
@@ -54,6 +67,12 @@ fun SensitiveQrGate(unlockKey: String, deviceAuthenticator: DeviceAuthenticator?
             onClick = {
                 scope.launch {
                     isAuthenticating = true
+                    val integrity = integrityChecker?.verify() ?: DeviceIntegrityResult.Trusted
+                    if (integrity is DeviceIntegrityResult.Compromised) {
+                        isAuthenticating = false
+                        authError = integrity.userFacingErrorMessage()
+                        return@launch
+                    }
                     val outcome = runDeviceAuthentication(
                         authenticator = deviceAuthenticator,
                         prompt = DeviceAuthPrompt(

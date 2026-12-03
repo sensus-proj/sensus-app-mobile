@@ -1,6 +1,5 @@
 package com.example.sensus.data.repository
 
-import com.example.sensus.data.SensusAuthManager
 import com.example.sensus.data.local.SecurePreferences
 import com.example.sensus.data.local.SessionType
 import com.example.sensus.data.local.db.dao.FavoriteDao
@@ -40,6 +39,9 @@ class SessionRepositoryImpl(
     /** FT-44: ganchos de borrado local completo; los asigna la composición ([SensusContainer]). */
     var localWipe: LocalSessionWipe = LocalSessionWipe()
 
+    @Volatile
+    private var hasCompletedSplash: Boolean = false
+
     private val _sessionState = MutableStateFlow(buildCurrentState())
     override val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
 
@@ -47,18 +49,17 @@ class SessionRepositoryImpl(
         val token = securePreferences.getAuthToken()?.takeIf { it.isNotBlank() }
         val sessionType = securePreferences.getSessionType()
         val hasToken = token != null
-        val isLegacyManager = !hasToken && sessionType == SessionType.UNAUTHENTICATED && SensusAuthManager.isSessionActive
-        val isGuest = (hasToken && sessionType == SessionType.GUEST) || (isLegacyManager && SensusAuthManager.isGuestUser)
-        val isActive = isGuest || (hasToken && sessionType == SessionType.REGISTERED) || isLegacyManager
+        val isGuest = hasToken && sessionType == SessionType.GUEST
+        val isActive = isGuest || (hasToken && sessionType == SessionType.REGISTERED)
 
         val identity = resolveSessionIdentity(isActive, isGuest)
         val (isMerchant, storeName, storeOpen) = resolveMerchantState(isActive, isGuest)
         return SessionState(
             isSessionActive = isActive,
             isGuest = isGuest,
-            hasAcceptedTerms = SensusAuthManager.hasAcceptedTerms,
-            hasLocationPermission = SensusAuthManager.hasLocationPermission,
-            hasCompletedSplash = SensusAuthManager.hasCompletedSplash,
+            hasAcceptedTerms = securePreferences.hasAcceptedTerms,
+            hasLocationPermission = securePreferences.hasLocationPermission,
+            hasCompletedSplash = hasCompletedSplash,
             activeEmail = identity.first,
             activeName = identity.second,
             activePhotoUrl = identity.third,
@@ -82,8 +83,8 @@ class SessionRepositoryImpl(
     private fun resolveSessionIdentity(isActive: Boolean, isGuest: Boolean): Triple<String?, String?, String?> {
         if (!isActive) return Triple(null, null, null)
         if (isGuest) return Triple("invitado@sensus.app", "Invitado Sensus", null)
-        val email = securePreferences.getUserEmail()?.takeIf { it.isNotBlank() } ?: SensusAuthManager.currentUser?.email
-        val name = securePreferences.getUserName()?.takeIf { it.isNotBlank() } ?: SensusAuthManager.currentUser?.name
+        val email = securePreferences.getUserEmail()?.takeIf { it.isNotBlank() }
+        val name = securePreferences.getUserName()?.takeIf { it.isNotBlank() }
         val photoUrl = securePreferences.getUserPhoto()
         return Triple(email, name, photoUrl)
     }
@@ -102,7 +103,6 @@ class SessionRepositoryImpl(
 
     override suspend fun saveGuestSession(token: String, maxRadiusMeters: Int) {
         securePreferences.saveGuestSession(token, maxRadiusMeters)
-        SensusAuthManager.loginAsGuest()
         syncState()
     }
 
@@ -136,22 +136,21 @@ class SessionRepositoryImpl(
             // Degradación segura si la base local no se puede abrir.
         }
         localWipe.deletePushToken?.invoke()
-        SensusAuthManager.logout()
         syncState()
     }
 
     override suspend fun setTermsAccepted(accepted: Boolean) {
-        SensusAuthManager.setTermsAccepted(accepted)
+        securePreferences.hasAcceptedTerms = accepted
         syncState()
     }
 
     override suspend fun setLocationPermission(granted: Boolean) {
-        SensusAuthManager.setLocationPermissionGranted(granted)
+        securePreferences.hasLocationPermission = granted
         syncState()
     }
 
     override suspend fun setSplashCompleted(completed: Boolean) {
-        SensusAuthManager.hasCompletedSplash = completed
+        hasCompletedSplash = completed
         syncState()
     }
 

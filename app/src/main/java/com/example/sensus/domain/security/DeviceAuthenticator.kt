@@ -24,4 +24,4 @@ fun DeviceAuthOutcome.userFacingErrorMessage(): String? = when (this) {
 }
 
 suspend fun runDeviceAuthentication(authenticator: DeviceAuthenticator?, prompt: DeviceAuthPrompt): DeviceAuthOutcome =
-    authenticator?.authenticate(prompt) ?: DeviceAuthOutcome.Authenticated
+    authenticator?.authenticate(prompt) ?: DeviceAuthOutcome.Unavailable
